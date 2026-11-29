@@ -21,6 +21,10 @@ namespace madake1.Common.Networking
 
                 switch (type)
                 {
+                    case MyMessageType.ShopBuy:
+                    case MyMessageType.ShopState:
+                        madake1.Common.Shops.ShopPackets.Handle(type,reader,whoAmI);
+                        break;
                     case MyMessageType.QuestHello:
                     case MyMessageType.QuestAction:
                     case MyMessageType.QuestState:

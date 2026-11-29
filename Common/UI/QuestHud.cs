@@ -22,65 +22,83 @@ public sealed class QuestHud : ModSystem
     private Player owner;
     private int offset, wheel;
     private bool wasDown;
-    public override void OnWorldUnload() { expanded.Clear(); scope=""; owner=null; offset=0; }
+    public override void OnWorldUnload() { expanded.Clear(); scope=""; owner=null; offset=0;rows.Clear();PointerOverText=false; }
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
         int index=layers.FindIndex(l=>l.Name=="Vanilla: Mouse Text");
         if(index>=0)layers.Insert(index,new LegacyGameInterfaceLayer("madake1: Quest text",Draw,InterfaceScaleType.UI));
     }
-    private bool Draw()
+    private sealed record Row(string Text,Color Color,string Toggle,Vector2 Position,Rectangle Bounds);
+    private readonly List<Row> rows=new();
+    private bool Visible => !Main.gameMenu && !Main.playerInventory && AdventureWorldSystem.IsAdventureWorld;
+    internal static bool PointerOverText { get; private set; }
+    private int capacity,total;
+    public override void UpdateUI(GameTime gameTime)
     {
-        var player=Main.LocalPlayer;
-        string current=AdventureWorldSystem.ProgressScope;
-        if(owner!=player||scope!=current) { expanded.Clear();offset=0;owner=player;scope=current; }
-        bool down=Main.mouseLeft, clicked=down&&!wasDown;wasDown=down;
+        bool clicked=Main.mouseLeft&&!wasDown;wasDown=Main.mouseLeft;
         int delta=Terraria.GameInput.PlayerInput.ScrollWheelValue-wheel;wheel=Terraria.GameInput.PlayerInput.ScrollWheelValue;
-        if(!AdventureWorldSystem.IsAdventureWorld||Main.playerInventory||Main.gameMenu)return true;
+        BuildRows();PointerOverText=false;
+        if(!Visible)return;
+        // UpdateUI has physical mouse coordinates; transform once, using the same matrix as the UI layer.
+        Vector2 mouse=Vector2.Transform(Main.MouseScreen,Matrix.Invert(Main.UIScaleMatrix));
+        var hit=rows.FirstOrDefault(r=>r.Bounds.Contains(mouse.ToPoint()));
+        if(hit==null)return;
+        PointerOverText=true;Main.LocalPlayer.mouseInterface=true;
+        if(delta!=0)offset=Math.Clamp(offset-Math.Sign(delta)*3,0,Math.Max(0,total-capacity));
+        else if(clicked&&hit.Toggle=="@page")offset=offset+capacity>=total?0:offset+capacity;
+        else if(clicked&&hit.Toggle!=null){if(!expanded.Add(hit.Toggle))expanded.Remove(hit.Toggle);}
+        BuildRows();
+    }
+    private void BuildRows()
+    {
+        rows.Clear();var player=Main.LocalPlayer;
+        string current=AdventureWorldSystem.ProgressScope;
+        if(owner!=player||scope!=current){expanded.Clear();offset=0;owner=player;scope=current;}
+        if(!Visible)return;
         var entries=player.GetModPlayer<QuestPlayer>().ReadCurrent;
-        float scale=Main.UIScale;
-        float width=Math.Min(340,Main.screenWidth/scale*0.34f), y=Main.screenHeight/scale*0.4f;
-        int max=Math.Max(2,(int)((Main.screenHeight/scale*0.9f-y)/24));
+        float width=Math.Min(340,Main.screenWidth/Main.UIScale*0.34f),y=Main.screenHeight/Main.UIScale*0.4f;
+        float lineHeight=Math.Max(24,FontAssets.MouseText.Value.LineSpacing);
+        int max=Math.Max(2,(int)((Main.screenHeight/Main.UIScale*0.9f-y)/lineHeight));
         var lines=new List<(string Text,Color Color,string Toggle)>();
+        void Add(string value,Color color,string toggle)
+        {
+            string line="";
+            foreach(char c in value)
+            {
+                if(c=='\n'||FontAssets.MouseText.Value.MeasureString(line+c).X>width){if(line!="")lines.Add((line,color,toggle));line="";if(c=='\n')continue;}
+                line+=c;
+            }
+            if(line!="")lines.Add((line,color,toggle));
+        }
         foreach(var q in AdventureCatalog.Quests.Values)
         {
             if(!entries.TryGetValue(q.Id,out var p)||p.Stage is not (QuestStage.Active or QuestStage.Ready))continue;
             Add((expanded.Contains(q.Id)?"− ":"+ ")+q.Name,Color.Gold,q.Id);
             if(!expanded.Contains(q.Id))continue;
             Add(q.Description,Color.White,null);
-            Add(q.ObjectiveMode=="any"?"任一目标：":"全部目标：",Color.White,null);
+            if(q.Objectives.Count>0)Add(q.ObjectiveMode=="any"?"任一目标：":"全部目标：",Color.White,null);
             foreach(var o in q.Objectives)Add($"{ObjectiveText(o)}  {p.Counts.GetValueOrDefault(o.Id)}/{o.Count}",Color.White,null);
             Add((p.Stage==QuestStage.Ready?"待结算：":"结算：")+(q.CompletionText!=""?q.CompletionText:ConditionText(q.Completion)),p.Stage==QuestStage.Ready?Color.LightGreen:Color.White,null);
         }
-        void Add(string value,Color color,string toggle)
+        total=lines.Count;capacity=total>max?max-1:max;offset=Math.Clamp(offset,0,Math.Max(0,total-capacity));
+        void Row(string text,Color color,string toggle)
         {
-            string line="";
-            foreach(char c in value)
-            {
-                if(c=='\n'||FontAssets.MouseText.Value.MeasureString(line+c).X>width) { lines.Add((line,color,toggle));line="";if(c=='\n')continue; }
-                line+=c;
-            }
-            if(line!="")lines.Add((line,color,toggle));
+            var size=FontAssets.MouseText.Value.MeasureString(text);
+            rows.Add(new(text,color,toggle,new Vector2(20,y),new Rectangle(20,(int)y,(int)Math.Ceiling(size.X),(int)Math.Ceiling(size.Y))));y+=lineHeight;
         }
-        if(lines.Count==0)return true;
-        int capacity=lines.Count>max?max-1:max;
-        offset=Math.Clamp(offset,0,Math.Max(0,lines.Count-capacity));
-        float mx=Main.mouseX/scale,my=Main.mouseY/scale;
-        int scroll=0;
-        for(int i=offset;i<Math.Min(lines.Count,offset+capacity);i++)
+        foreach(var line in lines.Skip(offset).Take(capacity))Row(line.Text,line.Color,line.Toggle);
+        if(total>max)Row($"{offset+1}–{Math.Min(total,offset+capacity)}/{total}（滚轮 / 点击翻页）",Color.White,"@page");
+    }
+    private bool Draw()
+    {
+        if(!Visible)return true;
+        // UI drawing temporarily transforms Main.mouseX/Y in the engine: use update-time hit testing only.
+        foreach(var row in rows)Utils.DrawBorderString(Main.spriteBatch,row.Text,row.Position,row.Color);
+        if(PointerOverText)
         {
-            var line=lines[i];float textWidth=FontAssets.MouseText.Value.MeasureString(line.Text).X;
-            bool hover=mx>=20&&mx<=20+textWidth&&my>=y&&my<y+24;
-            if(hover) { player.mouseInterface=true;if(delta!=0)scroll=-Math.Sign(delta)*3;if(clicked&&line.Toggle!=null){if(!expanded.Add(line.Toggle))expanded.Remove(line.Toggle);} }
-            Utils.DrawBorderString(Main.spriteBatch,line.Text,new Vector2(20,y),line.Color);y+=24;
+            Main.LocalPlayer.mouseInterface=true;
+            Main.instance.MouseText("点击任务标题展开 / 收起；滚轮滚动");
         }
-        if(lines.Count>max)
-        {
-            string hint=$"↑↓ {offset+1}–{Math.Min(lines.Count,offset+capacity)}/{lines.Count}（滚轮 / 点击）";
-            float w=FontAssets.MouseText.Value.MeasureString(hint).X;
-            if(mx>=20&&mx<=20+w&&my>=y&&my<y+24) {player.mouseInterface=true;if(delta!=0)scroll=-Math.Sign(delta)*3;else if(clicked)scroll=offset+capacity>=lines.Count?-offset:capacity;}
-            Utils.DrawBorderString(Main.spriteBatch,hint,new Vector2(20,y),Color.White);
-        }
-        offset=Math.Clamp(offset+scroll,0,Math.Max(0,lines.Count-capacity));
         return true;
     }
     internal static string ObjectiveText(Objective o) => o.Text!=""?o.Text:o.Type switch
@@ -105,4 +123,10 @@ public sealed class QuestHud : ModSystem
         "bossDefeated"=>"世界已击败克苏鲁之眼","kill"=>"击败 "+Lang.GetNPCNameValue(AdventureCatalog.Monsters[c.Target])+" ×"+c.Count,
         "dialogueCompleted"=>"完成 "+CharacterName(AdventureCatalog.Dialogues[c.Target].Character)+" 的对话",_=>c.Type
     };
+}
+
+public sealed class QuestHudInput : GlobalItem
+{
+    public override bool CanUseItem(Item item,Player player)
+        => player.whoAmI!=Main.myPlayer || !QuestHud.PointerOverText;
 }

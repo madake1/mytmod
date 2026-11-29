@@ -6,92 +6,91 @@
   "nodes": [
     {
       "id": "menu",
-      "text": "补给员：欢迎来到补给站。",
+      "text": "事务目录 1/5：拜访补给站。当前状态：{status:sample.region-tour.v1}。 左侧进入本项，右侧浏览下一项。",
       "condition": {
         "type": "always"
       },
       "options": [
         {
           "id": "tour",
-          "text": "拜访结算",
+          "text": "查看：拜访补给站",
           "condition": {
             "type": "always"
           },
-          "next": "tour"
+          "next": "tour-route"
         },
         {
-          "id": "more",
-          "text": "其他事务",
+          "id": "next-page",
+          "text": "下一项：战斗准备",
           "condition": {
             "type": "always"
           },
-          "next": "services"
+          "next": "equipment-page"
         }
       ]
     },
     {
-      "id": "services",
-      "text": "补给员：训练、备货与闲聊。",
+      "id": "equipment-page",
+      "text": "事务目录 2/5：战斗准备。当前状态：{status:sample.after-supplies.v1}。 左侧进入本项，右侧浏览下一项。",
       "condition": {
         "type": "always"
       },
       "options": [
         {
           "id": "equipment",
-          "text": "战斗准备",
+          "text": "查看：战斗准备",
           "condition": {
             "type": "always"
           },
-          "next": "equipment-ready"
+          "next": "equipment-route"
         },
         {
-          "id": "stock",
-          "text": "备货与商店",
+          "id": "next-page",
+          "text": "下一项：补给站备货",
           "condition": {
             "type": "always"
           },
-          "next": "stock-menu"
+          "next": "stock-page"
         }
       ]
     },
     {
-      "id": "stock-menu",
-      "text": "完成备货任务后可使用商店。",
+      "id": "stock-page",
+      "text": "事务目录 3/5：补给站备货。当前状态：{status:sample.quartermaster-stock.v1}。 左侧进入本项，右侧浏览下一项。",
       "condition": {
         "type": "always"
       },
       "options": [
         {
           "id": "stock",
-          "text": "备货任务",
+          "text": "查看：补给站备货",
           "condition": {
             "type": "always"
           },
           "next": "stock"
         },
         {
-          "id": "more",
-          "text": "商店与闲聊",
+          "id": "next-page",
+          "text": "下一项：补给商店",
           "condition": {
             "type": "always"
           },
-          "next": "shop-menu"
+          "next": "shop-page"
         }
       ]
     },
     {
-      "id": "shop-menu",
-      "text": "补给站的日常事务。",
+      "id": "shop-page",
+      "text": "事务目录 4/5：补给商店。 左侧进入本项，右侧浏览下一项。完成补给站备货并领奖后解锁；仅使用随身钱币，点击一次购买一个，商品直接进入背包。",
       "condition": {
         "type": "always"
       },
       "options": [
         {
           "id": "open-shop",
-          "text": "购买补给（仅单人）",
+          "text": "购买补给",
           "condition": {
-            "type": "questCompleted",
-            "target": "sample.quartermaster-stock.v1"
+            "type": "always"
           },
           "action": {
             "type": "openShop",
@@ -99,12 +98,37 @@
           }
         },
         {
+          "id": "next-page",
+          "text": "下一项：闲聊",
+          "condition": {
+            "type": "always"
+          },
+          "next": "chat-page"
+        }
+      ]
+    },
+    {
+      "id": "chat-page",
+      "text": "事务目录 5/5：闲聊。 左侧进入本项，右侧浏览下一项。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
           "id": "smalltalk",
-          "text": "闲聊 / 返回",
+          "text": "查看：闲聊",
           "condition": {
             "type": "always"
           },
           "next": "smalltalk"
+        },
+        {
+          "id": "next-page",
+          "text": "下一项：拜访补给站",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
         }
       ]
     },
@@ -127,11 +151,11 @@
             "type": "claim",
             "quest": "sample.region-tour.v1"
           },
-          "next": "menu"
+          "next": "tour-route"
         },
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
@@ -158,15 +182,15 @@
             "type": "claim",
             "quest": "sample.after-supplies.v1"
           },
-          "next": "menu"
+          "next": "equipment-route"
         },
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "equipment-page"
         }
       ]
     },
@@ -179,12 +203,12 @@
       "options": [
         {
           "id": "finish",
-          "text": "结束闲聊",
+          "text": "结束闲聊，返回目录",
           "condition": {
             "type": "always"
           },
           "complete": true,
-          "next": "menu"
+          "next": "chat-page"
         }
       ]
     },
@@ -212,7 +236,7 @@
           "condition": {
             "type": "always"
           },
-          "next": "menu",
+          "next": "stock",
           "action": {
             "type": "accept",
             "quest": "sample.quartermaster-stock.v1"
@@ -220,11 +244,11 @@
         },
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "stock-page"
         }
       ]
     },
@@ -243,7 +267,7 @@
           "condition": {
             "type": "always"
           },
-          "next": "menu",
+          "next": "stock",
           "action": {
             "type": "deliver",
             "quest": "sample.quartermaster-stock.v1",
@@ -252,11 +276,11 @@
         },
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "stock-page"
         }
       ]
     },
@@ -275,7 +299,7 @@
           "condition": {
             "type": "always"
           },
-          "next": "menu",
+          "next": "stock",
           "action": {
             "type": "claim",
             "quest": "sample.quartermaster-stock.v1"
@@ -283,11 +307,11 @@
         },
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "stock-page"
         }
       ]
     },
@@ -302,11 +326,142 @@
       "options": [
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock-page"
+        }
+      ]
+    },
+    {
+      "id": "stock-locked",
+      "text": "备货委托尚未解锁：先完成拜访补给站并领取奖励。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock-page"
+        }
+      ]
+    },
+    {
+      "id": "tour-0",
+      "text": "请走出再进入出生点东侧补给站区域，任务会自动接取。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.region-tour.v1",
+        "count": 0
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
           "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "tour-1",
+      "text": "查看 HUD 完成目标后回来结算。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.region-tour.v1",
+        "count": 1
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "tour-2",
+      "text": "这项委托已经完成，谢谢你的帮助。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.region-tour.v1",
+        "count": 2
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "equipment-0",
+      "text": "拜访领奖后穿上木盔甲三件并手持木剑，任务自动接取。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.after-supplies.v1",
+        "count": 0
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "equipment-page"
+        }
+      ]
+    },
+    {
+      "id": "equipment-1",
+      "text": "查看 HUD 完成目标后回来结算。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.after-supplies.v1",
+        "count": 1
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "equipment-page"
+        }
+      ]
+    },
+    {
+      "id": "equipment-2",
+      "text": "这项委托已经完成，谢谢你的帮助。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.after-supplies.v1",
+        "count": 2
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "equipment-page"
         }
       ]
     }
@@ -316,7 +471,20 @@
       "stock-0",
       "stock-1",
       "stock-3",
-      "stock-2"
+      "stock-2",
+      "stock-locked"
+    ],
+    "tour-route": [
+      "tour-0",
+      "tour-1",
+      "tour",
+      "tour-2"
+    ],
+    "equipment-route": [
+      "equipment-0",
+      "equipment-1",
+      "equipment-ready",
+      "equipment-2"
     ]
   }
 }

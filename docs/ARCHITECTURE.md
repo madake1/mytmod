@@ -54,5 +54,8 @@ JSON 在加载阶段应最终校验物品存在、数量合法、蓝池非空、
 
 - `Common/UI/QuestHud` 只渲染目录与只读 `QuestPlayer.ReadCurrent`，展开/滚动状态仅存在客户端 UI；不创建任务记录、改目标、加任务包或存档。
 - Dialogue 通过条件路由别名导航到单个节点；`complete: true` 明确标记剧情事件。只有受控任务动作调用 QuestRuntime，openShop 调用独立 ShopService；普通导航不会隐式完成剧情。
-- `Common/Shops/ShopDefinition` 是独立 JSON 定义；`ShopService` 管可选入口授权、单人原版 UI 商品和交易前校验。NPC 通用外观适配只提供空商店渲染入口；无 JSON openShop 即没有可访问商店。任务不调用商店，商店通过通用谓词查询个人解锁，不直接修改任务进度。
-- 商店全目录加入原子发布、资源/引用校验和配置哈希。stable 原版交易回调仅本地执行，联机店入口当前明确拒绝；后续服务端购买协议是独立工作，不把原版库存同步描述为交易安全。
+- `Common/Shops/ShopDefinition` 是独立 JSON 定义；`ShopService` 管可选入口授权、原版 UI 商品展示与服务端会话/购买事务。NPC 通用外观适配只提供空商店渲染入口；无 JSON openShop 即没有可访问商店。任务不调用商店，商店通过通用谓词查询个人解锁，不直接修改任务进度。
+- 商店全目录加入原子发布、资源/引用校验和配置哈希。stable 原版交易回调仅本地执行，因此该回调始终取消本地交易；独立 ShopPackets 的 9/10 包只请求服务端购买及接收店会话。商品、固定价格、扣币、找零、背包空间和发货由 ShopService 统一判定；原版库存同步仍保留既有信任边界，不能视为全游戏反作弊。
+
+
+HUD 输入迁入 UpdateUI，与绘制共用 Row 的逻辑坐标/文本边界；鼠标通过 UIScaleMatrix 逆变换一次，折叠只在更新按下沿改变。商店会话放在每玩家 ConfiguredShopPlayer 的连接态，不存档、不塞入 QuestPlayer；token 每笔消耗轮换。单人和联机共用克隆库存规划后提交的购买服务，客户端原版商店仅负责展示与触发请求。具体菜单结构仍在 JSON，统一事务轮播并显式返回，任务状态变化后停留原任务页。

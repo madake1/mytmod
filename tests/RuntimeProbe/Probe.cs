@@ -33,6 +33,7 @@ public sealed class ProbeSystem : ModSystem
     {
         typeof(PlayerLoader).GetMethod("SetupPlayer",Flags).Invoke(null,new object[]{player});
         var state=QP(player);state.GetType().GetField("Initialized",Flags).SetValue(state,true);
+        player.whoAmI=Array.IndexOf(Main.player,player);
         player.active=true;player.dead=false;player.statLife=100;player.statLifeMax=100;
     }
     private static string Open(Player player,NPC npc)=>(string)Call("Dialogue.DialogueService","Open",player,npc.whoAmI);
@@ -156,21 +157,63 @@ public sealed class ProbeSystem : ModSystem
             Check((bool)Call("Shops.ShopService","CanOpen",other,quartermaster.whoAmI,"quartermaster-supplies"),"personal stock completion unlocks shop");
             var product=new Item(ItemID.Torch);product.shopCustomPrice=25;product.shopSpecialCurrency=-1;
             Check(!(bool)Call("Shops.ShopService","CanBuy",other,quartermaster,product),"purchase without opened shop denied");
-            T("Shops.ShopService").GetField("selected",Flags).SetValue(null,"quartermaster-supplies");
-            T("Shops.ShopService").GetField("selectedNpc",Flags).SetValue(null,quartermaster.whoAmI);
-            Check((bool)Call("Shops.ShopService","CanBuy",other,quartermaster,product),"configured product validator allows unlocked local player");
-            product.shopCustomPrice=1;
-            Check(!(bool)Call("Shops.ShopService","CanBuy",other,quartermaster,product),"altered price rejected");
-            product.shopCustomPrice=25;
-            Check(!(bool)Call("Shops.ShopService","CanBuy",player,quartermaster,product),"other player cannot inherit unlock");
-            Call("Shops.ShopService","Reset");
+            // Real authoritative server purchases and adversarial request handling (no socket clients).
+            var shopState=Call("Shops.ShopService","State",other);
+            string ShopToken()=>(string)Field(shopState,"Token");
+            void WipeInventory(Player p){for(int i=0;i<58;i++)p.inventory[i].TurnToAir();}
+            long Coins(Player p)=>p.inventory.Take(58).Sum(i=>i.type switch {ItemID.CopperCoin=>(long)i.stack,ItemID.SilverCoin=>100L*i.stack,ItemID.GoldCoin=>10000L*i.stack,ItemID.PlatinumCoin=>1000000L*i.stack,_=>0L});
+            string Buy(string token,int productIndex=1,int? npcOverride=null,string shopId="quartermaster-supplies")
+                => (string)Call("Shops.ShopService","Purchase",other,npcOverride??quartermaster.whoAmI,shopId,token,productIndex);
             Main.netMode=NetmodeID.Server;
-            Check(!(bool)Call("Shops.ShopService","CanOpen",other,quartermaster.whoAmI,"quartermaster-supplies"),"server shop request disabled");
+            Check((bool)Call("Shops.ShopService","CanOpen",other,quartermaster.whoAmI,"quartermaster-supplies"),"unlocked server shop enabled");
+            Check((bool)Call("Shops.ShopService","Open",other,quartermaster.whoAmI,"quartermaster-supplies"),"server grants shop session");
+            WipeInventory(other);other.inventory[50].SetDefaults(ItemID.SilverCoin);other.inventory[50].stack=1;
+            string firstToken=ShopToken();int beforeTorch=other.inventory.Sum(i=>i.type==ItemID.Torch?i.stack:0);
+            Check(Buy(firstToken)==""&&Coins(other)==75&&other.inventory.Sum(i=>i.type==ItemID.Torch?i.stack:0)==beforeTorch+1,"server debits 25 copper and delivers one torch with change");
+            Check(Buy(firstToken)!=""&&Coins(other)==75&&other.inventory.Sum(i=>i.type==ItemID.Torch?i.stack:0)==1,"replayed token cannot debit or award twice");
+            Check(!(bool)Call("Shops.ShopService","Open",player,quartermaster.whoAmI,"quartermaster-supplies"),"locked player cannot inherit session");
+            string token=ShopToken();Check(Buy(token,npcOverride:traveler.whoAmI)!=""&&Coins(other)==75,"wrong NPC purchase denied");
+            Check(Buy("00000000000000000000000000000000")!=""&&Coins(other)==75,"forged token denied");
+            Check(Buy(ShopToken(),-1)!=""&&Coins(other)==75,"negative product denied");
+            Check(Buy(ShopToken(),999)!=""&&Coins(other)==75,"unknown product denied");
+            Check(Buy(ShopToken(),shopId:"missing-shop")!=""&&Coins(other)==75,"wrong shop denied");
+            other.position.X+=1000;Check(Buy(ShopToken())!=""&&Coins(other)==75,"purchase distance rechecked");other.Center=quartermaster.Center;
+            var sp=shopState.GetType();sp.GetField("Expires",Flags).SetValue(shopState,Main.GameUpdateCount);
+            Check(Buy(ShopToken())!=""&&Coins(other)==75,"expired session rejected");
+            Call("Shops.ShopService","Open",other,quartermaster.whoAmI,"quartermaster-supplies");
+            WipeInventory(other);other.inventory[0].SetDefaults(ItemID.CopperCoin);other.inventory[0].stack=24;
+            Check(Buy(ShopToken())!=""&&Coins(other)==24&&other.inventory[0].stack==24,"insufficient money no mutation");
+            WipeInventory(other);for(int i=0;i<50;i++){other.inventory[i].SetDefaults(ItemID.DirtBlock);other.inventory[i].stack=other.inventory[i].maxStack;}
+            other.inventory[50].SetDefaults(ItemID.GoldCoin);other.inventory[50].stack=1;
+            Check(Buy(ShopToken())!=""&&Coins(other)==10000&&other.inventory[0].type==ItemID.DirtBlock,"full goods inventory does not debit even with coin change capacity");
+            WipeInventory(other);other.inventory[50].SetDefaults(ItemID.CopperCoin);other.inventory[50].stack=25;
+            // Exercise the packet handler, which derives identity from sender and never accepts a price.
+            void BuyPacket(string requestToken,string requestScope,int sender)
+            {
+                using var stream=new System.IO.MemoryStream();using(var w=new System.IO.BinaryWriter(stream,System.Text.Encoding.UTF8,true))
+                {w.Write((byte)1);w.Write((string)T("Data.AdventureCatalog").GetProperty("Hash",Flags).GetValue(null));w.Write(requestScope);w.Write((short)quartermaster.whoAmI);w.Write("quartermaster-supplies");w.Write(requestToken);w.Write((short)1);}
+                stream.Position=0;Call("Shops.ShopPackets","Handle",Enum.ToObject(T("Networking.MyMessageType"),9),new System.IO.BinaryReader(stream),sender);
+            }
+            string buyScope=(string)T("WorldRules.AdventureWorldSystem").GetProperty("ProgressScope",Flags).GetValue(null);token=ShopToken();
+            BuyPacket(token,buyScope+"-wrong",other.whoAmI);Check(Coins(other)==25,"wrong shop packet scope denied");
+            BuyPacket(token,buyScope,player.whoAmI);Check(Coins(other)==25,"token bound to sender");
+            BuyPacket(token,buyScope,other.whoAmI);Check(Coins(other)==0&&other.inventory.Any(i=>i.type==ItemID.Torch&&i.stack==1),"authoritative packet purchase and exact payment");
+            BuyPacket(token,buyScope,other.whoAmI);Check(other.inventory.Where(i=>i.type==ItemID.Torch).Sum(i=>i.stack)==1,"packet replay awards once");
+            WipeInventory(other);other.inventory[50].SetDefaults(ItemID.PlatinumCoin);other.inventory[50].stack=3000;
+            Check(Buy(ShopToken())==""&&Coins(other)==2999999975L,"currency arithmetic exceeds int32 without overflow");
+            Check(other.inventory.Where(i=>i.type==ItemID.Torch).Sum(i=>i.stack)==1,"purchase quantity fixed to one");
+            Check(Buy(ShopToken())==""&&other.inventory.Where(i=>i.type==ItemID.Torch).Sum(i=>i.stack)==2,"successive valid tokens purchase and stack");
+            other.dead=true;long heldCoins=Coins(other);
+            Check(Buy(ShopToken())!=""&&Coins(other)==heldCoins,"dead player rejected without debit");other.dead=false;
+            sp.GetField("Scope",Flags).SetValue(shopState,buyScope+"-other");
+            Check(Buy(ShopToken())!=""&&Coins(other)==heldCoins,"session from another world scope rejected");sp.GetField("Scope",Flags).SetValue(shopState,buyScope);
+            var completedStock=Progress(other,"sample.quartermaster-stock.v1");
+            Property(QP(other),"Current").GetType().GetMethod("Remove",new[]{typeof(string)}).Invoke(Property(QP(other),"Current"),new object[]{"sample.quartermaster-stock.v1"});
+            Check(Buy(ShopToken())!=""&&Coins(other)==heldCoins,"unlock rechecked for every purchase");
+            ((IDictionary)Property(QP(other),"Current"))["sample.quartermaster-stock.v1"]=completedStock;
             Main.netMode=NetmodeID.MultiplayerClient;
-            Check(!(bool)Call("Shops.ShopService","CanOpen",other,quartermaster.whoAmI,"quartermaster-supplies"),"client shop request disabled");
+            Check(Buy(ShopToken())!="","client cannot execute purchase locally");
             Main.netMode=NetmodeID.SinglePlayer;
-            other.position.X+=1000;
-            Check(!(bool)Call("Shops.ShopService","CanOpen",other,quartermaster.whoAmI,"quartermaster-supplies"),"remote shop denied");
             other.Center=quartermaster.Center;
             // Read-only state/text must not populate quest records for a fresh player.
             var untouched=Main.player[6];Init(untouched);
@@ -228,7 +271,7 @@ public sealed class ProbeSystem : ModSystem
             InvalidCatalog("Data/Shops/quartermaster.json",v=>v["products"][0]["price"]=0,"price");
             InvalidCatalog("Data/Shops/quartermaster.json",v=>v["products"][0]["item"]="Terraria/Missing","item");
             InvalidCatalog("Data/Shops/quartermaster.json",v=>v["unlock"]["target"]="missing-quest","unlock");
-            InvalidCatalog("Data/Dialogue/quartermaster.json",v=>v["nodes"].AsArray().First(n=>n["id"].GetValue<string>()=="shop-menu")["options"][0]["action"]["shop"]="missing-shop","shop");
+            InvalidCatalog("Data/Dialogue/quartermaster.json",v=>v["nodes"].AsArray().First(n=>n["id"].GetValue<string>()=="shop-page")["options"][0]["action"]["shop"]="missing-shop","shop");
             InvalidCatalog("Data/Dialogue/traveler.json",v=>v["routes"]["supplies"][0]="missing-node","routes");
             InvalidCatalog("Data/Dialogue/traveler.json",v=>v["nodes"][0]["options"][0]["complete"]="yes","complete");
             string report=$"PASS: {checks} in-engine runtime assertions; gel={required}; reward={rewardKey} x{rewardCount}";

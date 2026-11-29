@@ -6,77 +6,101 @@
   "nodes": [
     {
       "id": "menu",
-      "text": "旅人：想谈些什么？",
+      "text": "事务目录 1/4：旅人补给。当前状态：{status:prototype-traveler.supplies.v1}。 左侧进入本项，右侧浏览下一项。",
       "condition": {
         "type": "always"
       },
       "options": [
         {
           "id": "supplies",
-          "text": "补给委托",
+          "text": "查看：旅人补给",
           "condition": {
             "type": "always"
           },
           "next": "supplies"
         },
         {
-          "id": "more",
-          "text": "其他事务",
+          "id": "next-page",
+          "text": "下一项：路途见闻",
           "condition": {
             "type": "always"
           },
-          "next": "more"
+          "next": "patrol-page"
         }
       ]
     },
     {
-      "id": "more",
-      "text": "旅人：路途与日常。",
+      "id": "patrol-page",
+      "text": "事务目录 2/4：路途见闻。当前状态：{status:sample.traveler-patrol.v1}。 左侧进入本项，右侧浏览下一项。",
       "condition": {
         "type": "always"
       },
       "options": [
         {
           "id": "patrol",
-          "text": "路途见闻",
+          "text": "查看：路途见闻",
           "condition": {
             "type": "always"
           },
           "next": "patrol"
         },
         {
-          "id": "more",
-          "text": "后续与闲聊",
+          "id": "next-page",
+          "text": "下一项：旅人的谢意",
           "condition": {
             "type": "always"
           },
-          "next": "other"
+          "next": "followup-page"
         }
       ]
     },
     {
-      "id": "other",
-      "text": "旅人：谢谢你愿意倾听。",
+      "id": "followup-page",
+      "text": "事务目录 3/4：旅人的谢意。当前状态：{status:sample.traveler-followup.v1}。 左侧进入本项，右侧浏览下一项。",
       "condition": {
         "type": "always"
       },
       "options": [
         {
           "id": "followup",
-          "text": "旅人的谢意",
+          "text": "查看：旅人的谢意",
           "condition": {
-            "type": "questCompleted",
-            "target": "prototype-traveler.supplies.v1"
+            "type": "always"
           },
           "next": "followup"
         },
         {
+          "id": "next-page",
+          "text": "下一项：闲聊",
+          "condition": {
+            "type": "always"
+          },
+          "next": "chat-page"
+        }
+      ]
+    },
+    {
+      "id": "chat-page",
+      "text": "事务目录 4/4：闲聊。 左侧进入本项，右侧浏览下一项。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
           "id": "smalltalk",
-          "text": "闲聊",
+          "text": "查看：闲聊",
           "condition": {
             "type": "always"
           },
           "next": "smalltalk"
+        },
+        {
+          "id": "next-page",
+          "text": "下一项：旅人补给",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
         }
       ]
     },
@@ -99,7 +123,7 @@
         },
         {
           "id": "refuse",
-          "text": "暂时不接",
+          "text": "暂不接取，返回目录",
           "condition": {
             "type": "always"
           },
@@ -127,11 +151,11 @@
             "quest": "prototype-traveler.supplies.v1",
             "objective": "gel"
           },
-          "next": "menu"
+          "next": "supplies"
         },
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
@@ -158,11 +182,11 @@
             "type": "claim",
             "quest": "prototype-traveler.supplies.v1"
           },
-          "next": "menu"
+          "next": "supplies"
         },
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
@@ -181,7 +205,7 @@
       "options": [
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
@@ -198,12 +222,12 @@
       "options": [
         {
           "id": "finish",
-          "text": "结束闲聊",
+          "text": "结束闲聊，返回目录",
           "condition": {
             "type": "always"
           },
           "complete": true,
-          "next": "menu"
+          "next": "chat-page"
         }
       ]
     },
@@ -226,7 +250,7 @@
         },
         {
           "id": "refuse",
-          "text": "我再想想",
+          "text": "暂不接取，返回目录",
           "condition": {
             "type": "always"
           },
@@ -249,7 +273,7 @@
           "condition": {
             "type": "always"
           },
-          "next": "menu",
+          "next": "supplies",
           "action": {
             "type": "accept",
             "quest": "prototype-traveler.supplies.v1"
@@ -257,7 +281,7 @@
         },
         {
           "id": "refuse",
-          "text": "拒绝",
+          "text": "暂不接取，返回目录",
           "condition": {
             "type": "always"
           },
@@ -288,7 +312,7 @@
           "condition": {
             "type": "always"
           },
-          "next": "menu",
+          "next": "patrol",
           "action": {
             "type": "accept",
             "quest": "sample.traveler-patrol.v1"
@@ -296,11 +320,11 @@
         },
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "patrol-page"
         }
       ]
     },
@@ -315,11 +339,11 @@
       "options": [
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "patrol-page"
         }
       ]
     },
@@ -338,7 +362,7 @@
           "condition": {
             "type": "always"
           },
-          "next": "menu",
+          "next": "patrol",
           "action": {
             "type": "claim",
             "quest": "sample.traveler-patrol.v1"
@@ -346,11 +370,11 @@
         },
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "patrol-page"
         }
       ]
     },
@@ -365,11 +389,11 @@
       "options": [
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "patrol-page"
         }
       ]
     },
@@ -397,7 +421,7 @@
           "condition": {
             "type": "always"
           },
-          "next": "menu",
+          "next": "followup",
           "action": {
             "type": "accept",
             "quest": "sample.traveler-followup.v1"
@@ -405,11 +429,11 @@
         },
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "followup-page"
         }
       ]
     },
@@ -424,11 +448,11 @@
       "options": [
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "followup-page"
         }
       ]
     },
@@ -447,7 +471,7 @@
           "condition": {
             "type": "always"
           },
-          "next": "menu",
+          "next": "followup",
           "action": {
             "type": "claim",
             "quest": "sample.traveler-followup.v1"
@@ -455,11 +479,11 @@
         },
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "followup-page"
         }
       ]
     },
@@ -474,11 +498,28 @@
       "options": [
         {
           "id": "back",
-          "text": "返回菜单",
+          "text": "返回目录",
           "condition": {
             "type": "always"
           },
-          "next": "menu"
+          "next": "followup-page"
+        }
+      ]
+    },
+    {
+      "id": "followup-locked",
+      "text": "旅人的谢意尚未解锁：先完成旅人补给并领取奖励。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "followup-page"
         }
       ]
     }
@@ -500,7 +541,8 @@
       "followup-0",
       "followup-1",
       "followup-3",
-      "followup-2"
+      "followup-2",
+      "followup-locked"
     ]
   }
 }

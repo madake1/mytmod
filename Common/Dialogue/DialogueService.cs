@@ -49,7 +49,7 @@ internal static class DialogueService
             : QuestRuntime.Execute(player,option.Action.Quest,option.Action.Type,option.Action.Objective,context));
         if(success&&option.Complete)QuestRuntime.Dispatch(player,"dialogueCompleted",dialogue.Id);
         state.Node=Node(player,dialogue,success?option.Next:nodeId)?.Id??"";
-        return success?"":option.Action?.Type=="openShop"?"商店暂不可用：需完成解锁任务；联机交易尚未开放。":"条件未满足，未交付或领奖；请检查任务与背包。";
+        return success?"":option.Action?.Type=="openShop"?"商店暂不可用：请靠近补给员并完成解锁任务。":"条件未满足，未交付或领奖；请检查任务与背包。";
     }
     internal static string Format(Player player,string text)
     {
@@ -57,6 +57,9 @@ internal static class DialogueService
         foreach(var q in AdventureCatalog.Quests.Values)
         {
             text=text.Replace("{name:"+q.Id+"}",q.Name);
+            var stage=player.GetModPlayer<QuestPlayer>().StageOf(q.Id);
+            string status=stage switch {QuestStage.Active=>"进行中",QuestStage.Ready=>"可领奖",QuestStage.Claimed=>"已完成",_=>QuestRuntime.Evaluate(player,q.Prerequisites)?"可接取":"未解锁"};
+            text=text.Replace("{status:"+q.Id+"}",status);
             text=text.Replace("{rewards:"+q.Id+"}",string.Join("、",q.Rewards.Select(r=>Terraria.Lang.GetItemNameValue(AdventureCatalog.Items[r.Item])+" × "+r.Count)));
             foreach(var o in q.Objectives)
             {
