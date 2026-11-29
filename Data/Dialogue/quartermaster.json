@@ -2,8 +2,112 @@
   "$schema": "../../schemas/dialogue.schema.json",
   "id": "quartermaster-chat",
   "character": "test-quartermaster",
-  "start": "tour",
+  "start": "menu",
   "nodes": [
+    {
+      "id": "menu",
+      "text": "补给员：欢迎来到补给站。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "tour",
+          "text": "拜访结算",
+          "condition": {
+            "type": "always"
+          },
+          "next": "tour"
+        },
+        {
+          "id": "more",
+          "text": "其他事务",
+          "condition": {
+            "type": "always"
+          },
+          "next": "services"
+        }
+      ]
+    },
+    {
+      "id": "services",
+      "text": "补给员：训练、备货与闲聊。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "equipment",
+          "text": "战斗准备",
+          "condition": {
+            "type": "always"
+          },
+          "next": "equipment-ready"
+        },
+        {
+          "id": "stock",
+          "text": "备货与商店",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock-menu"
+        }
+      ]
+    },
+    {
+      "id": "stock-menu",
+      "text": "完成备货任务后可使用商店。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "stock",
+          "text": "备货任务",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock"
+        },
+        {
+          "id": "more",
+          "text": "商店与闲聊",
+          "condition": {
+            "type": "always"
+          },
+          "next": "shop-menu"
+        }
+      ]
+    },
+    {
+      "id": "shop-menu",
+      "text": "补给站的日常事务。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "open-shop",
+          "text": "购买补给（仅单人）",
+          "condition": {
+            "type": "questCompleted",
+            "target": "sample.quartermaster-stock.v1"
+          },
+          "action": {
+            "type": "openShop",
+            "shop": "quartermaster-supplies"
+          }
+        },
+        {
+          "id": "smalltalk",
+          "text": "闲聊 / 返回",
+          "condition": {
+            "type": "always"
+          },
+          "next": "smalltalk"
+        }
+      ]
+    },
     {
       "id": "tour",
       "text": "欢迎来访，领取 {rewards:sample.region-tour.v1}。",
@@ -22,15 +126,16 @@
           "action": {
             "type": "claim",
             "quest": "sample.region-tour.v1"
-          }
+          },
+          "next": "menu"
         },
         {
-          "id": "smalltalk",
-          "text": "聊聊天",
+          "id": "back",
+          "text": "返回菜单",
           "condition": {
             "type": "always"
           },
-          "next": "smalltalk"
+          "next": "menu"
         }
       ]
     },
@@ -52,15 +157,16 @@
           "action": {
             "type": "claim",
             "quest": "sample.after-supplies.v1"
-          }
+          },
+          "next": "menu"
         },
         {
-          "id": "smalltalk",
-          "text": "聊聊天",
+          "id": "back",
+          "text": "返回菜单",
           "condition": {
             "type": "always"
           },
-          "next": "smalltalk"
+          "next": "menu"
         }
       ]
     },
@@ -76,9 +182,141 @@
           "text": "结束闲聊",
           "condition": {
             "type": "always"
+          },
+          "complete": true,
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "stock-0",
+      "text": "是否接取 补给站备货？",
+      "condition": {
+        "type": "all",
+        "conditions": [
+          {
+            "type": "questStage",
+            "target": "sample.quartermaster-stock.v1",
+            "count": 0
+          },
+          {
+            "type": "questCompleted",
+            "target": "sample.region-tour.v1"
           }
+        ]
+      },
+      "options": [
+        {
+          "id": "accept-stock",
+          "text": "接取",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu",
+          "action": {
+            "type": "accept",
+            "quest": "sample.quartermaster-stock.v1"
+          }
+        },
+        {
+          "id": "back",
+          "text": "返回菜单",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "stock-1",
+      "text": "补给站备货 正在进行，请查看任务 HUD。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.quartermaster-stock.v1",
+        "count": 1
+      },
+      "options": [
+        {
+          "id": "deliver-stock",
+          "text": "交付",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu",
+          "action": {
+            "type": "deliver",
+            "quest": "sample.quartermaster-stock.v1",
+            "objective": "wood"
+          }
+        },
+        {
+          "id": "back",
+          "text": "返回菜单",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "stock-3",
+      "text": "补给站备货 已可结算。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.quartermaster-stock.v1",
+        "count": 3
+      },
+      "options": [
+        {
+          "id": "claim-stock",
+          "text": "领取奖励",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu",
+          "action": {
+            "type": "claim",
+            "quest": "sample.quartermaster-stock.v1"
+          }
+        },
+        {
+          "id": "back",
+          "text": "返回菜单",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "stock-2",
+      "text": "补给站备货 已完成，谢谢你的帮助。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.quartermaster-stock.v1",
+        "count": 2
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回菜单",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
         }
       ]
     }
-  ]
+  ],
+  "routes": {
+    "stock": [
+      "stock-0",
+      "stock-1",
+      "stock-3",
+      "stock-2"
+    ]
+  }
 }

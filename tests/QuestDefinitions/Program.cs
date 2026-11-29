@@ -2,12 +2,12 @@ using System.Text.Json.Nodes;
 using madake1.Common.Quests.Definitions;
 int checks=0;
 void Check(bool value,string label){if(!value)throw new Exception(label);checks++;}
-var refs=new DefinitionReferences(new HashSet<string>{"Terraria/Gel","Terraria/LesserHealingPotion","Terraria/Torch","Terraria/WoodenSword","Terraria/WoodHelmet","Terraria/WoodBreastplate","Terraria/WoodGreaves","madake1/YuanShi"},new HashSet<string>{"prototype-traveler","test-quartermaster"},new HashSet<string>{"Terraria/BlueSlime"},new HashSet<string>{"quartermaster-area"},new HashSet<string>{"traveler-chat","quartermaster-chat"});
+var refs=new DefinitionReferences(new HashSet<string>{"Terraria/Wood","Terraria/Gel","Terraria/LesserHealingPotion","Terraria/Torch","Terraria/WoodenSword","Terraria/WoodHelmet","Terraria/WoodBreastplate","Terraria/WoodGreaves","madake1/YuanShi"},new HashSet<string>{"prototype-traveler","test-quartermaster"},new HashSet<string>{"Terraria/BlueSlime"},new HashSet<string>{"quartermaster-area"},new HashSet<string>{"traveler-chat","quartermaster-chat"});
 var sources=Directory.GetFiles(Path.Combine(args[0],"Data/Quests"),"*.json",SearchOption.AllDirectories).Select(p=>new DefinitionSource(p,File.ReadAllText(p))).ToArray();
 var catalog=QuestDefinitionLoader.Load(sources,refs);
 var q=catalog["prototype-traveler.supplies.v1"];
 var equipment=catalog["sample.after-supplies.v1"];
-Check(catalog.Count==3,"three playable definitions");
+Check(catalog.Count==6,"six playable definitions");
 bool equipped=false,completed=false;
 bool Predicate(string type,string target,int n)=>type switch{"questCompleted"=>completed,"held" or "equipped"=>equipped,_=>false};
 var progress=new ObjectiveProgress(q);
@@ -69,4 +69,12 @@ Invalid("missing-dialogue",n=>n["dialogues"]=new JsonArray("missing"),"dialogues
 var pred=JsonNode.Parse(sources.Single(s=>s.Path.EndsWith("traveler-supplies.json")).Json)!.AsObject();
 pred["prerequisites"]=JsonNode.Parse("{\"type\":\"any\",\"conditions\":[{\"type\":\"bossDefeated\",\"target\":\"eyeOfCthulhu\"},{\"type\":\"always\"}]}");
 Check(QuestDefinitionLoader.Load(new[]{new DefinitionSource("boss",pred.ToJsonString())},refs).Count==1,"generic any prerequisite tree");
+var custom=JsonNode.Parse(sources.Single(s=>s.Path.EndsWith("traveler-supplies.json")).Json)!.AsObject();
+custom["objectives"]![0]!["text"]="自定义目标";custom["completion"]!["text"]="自定义结算";
+var customQuest=QuestDefinitionLoader.Load(new[]{new DefinitionSource("custom",custom.ToJsonString())},refs).Values.Single();
+Check(customQuest.Objectives[0].Text=="自定义目标"&&customQuest.CompletionText=="自定义结算","optional display text parsed");
+Invalid("blank-objective-text",n=>n["objectives"]![0]!["text"]=" ","text");
+Invalid("blank-completion-text",n=>n["completion"]!["text"]=" ","text");
+Check(!q.AutoAccept,"traveler requires explicit consent");
+Check(catalog["sample.traveler-patrol.v1"].Prerequisites.Type=="always"&&catalog["sample.traveler-followup.v1"].Prerequisites.Target==q.Id,"independent task and followup chain");
 Console.WriteLine($"PASS: {checks} generic definition and state assertions");

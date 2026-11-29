@@ -31,6 +31,11 @@ public sealed class QuestPlayer : ModPlayer
             return current;
         }
     }
+    // Read-only view: HUD/text queries must not create a world or quest entry.
+    internal IReadOnlyDictionary<string,ObjectiveProgress> ReadCurrent
+        => worlds.TryGetValue(AdventureWorldSystem.ProgressScope,out var entries) ? entries : Empty;
+    private static readonly IReadOnlyDictionary<string,ObjectiveProgress> Empty = new Dictionary<string,ObjectiveProgress>();
+    internal QuestStage StageOf(string id) => ReadCurrent.TryGetValue(id,out var p) ? p.Stage : QuestStage.NotAccepted;
     internal ObjectiveProgress Progress(string id)
     {
         var current=Current;

@@ -1,8 +1,8 @@
 # JSON 任务与对话编写指南（运行时 v1）
 
-所有 `Data/Quests/**/*.json`、`Data/Dialogue/**/*.json`、`Data/NPCs/**/*.json` 和 `Data/Regions/**/*.json` 随模组打包；在 `PostSetupContent` 整体解析并验证，失败会中止模组加载并报告文件和 JSON 字段位置，不运行半个目录。修改后必须重新构建并重载游戏，不支持热更新。
+所有 `Data/Quests/**/*.json`、`Data/Dialogue/**/*.json`、`Data/NPCs/**/*.json` 、`Data/Regions/**/*.json` 和 `Data/Shops/**/*.json` 随模组打包；在 `PostSetupContent` 整体解析并验证，失败会中止模组加载并报告文件和 JSON 字段位置，不运行半个目录。修改后必须重新构建并重载游戏，不支持热更新。
 
-JSON Schema 在 `schemas/`；任务文件引用 `quest.schema.json`，其他三个目录分别引用 dialogue/npc/region schema。Schema 校验结构，C# 加载器另核对真实游戏资源、重复 ID、所有跨目录引用、前置循环及互不相容的事件组合。不存在的 vanilla/mod 物品或 NPC 资源会报错，不能映射成类型 0。最多 256 个任务、总计 256 个目标以限制网络包大小，每个列表至多 128 项。
+JSON Schema 在 `schemas/`；任务文件引用 `quest.schema.json`，其他目录分别引用 dialogue/npc/region/shop schema。Schema 校验结构，C# 加载器另核对真实游戏资源、重复 ID、所有跨目录引用、前置循环及互不相容的事件组合。不存在的 vanilla/mod 物品或 NPC 资源会报错，不能映射成类型 0。最多 256 个任务、总计 256 个目标以限制网络包大小，每个列表至多 128 项。
 
 ## 仅改 JSON 的实际例子
 
@@ -57,7 +57,7 @@ JSON Schema 在 `schemas/`；任务文件引用 `quest.schema.json`，其他三�
 - npcInteraction：稳定角色 ID；服务端验证真实实例类型、角色、玩家存活及 160 像素距离。
 - regionEntered：区域 ID；服务端每 15 tick 比较外→内，入图位置只建立基线，不伪造进入。狭窄区域高速穿越可能在采样间隔内漏掉，不用于精确碰撞触发。
 - kill：怪物资源 ID，独立于角色注册表；GlobalNPC.OnKill 在服务端对 playerInteraction 标记的存活玩家计数（参与伤害），不自动算历史击杀；目标中支持按怪物累计。
-- dialogueCompleted：对话 ID；通过一个有效选项且无 next 时产生。只打开聊天或切换节点不算完成。
+- dialogueCompleted：对话 ID；仅成功执行带 `complete: true` 的选项时产生，允许同时 next 返回菜单。默认 false；拒绝、返回、接取/交付/领奖和无 next 都不会隐式完成剧情。只在指定的剧情结束/闲聊结束选项标记。
 
 all/any 不记忆历史事件。一次分发只含一种事件及一个 target；`all` 强制两种不同事件同时成立会被诊断拒绝，要先后事件请写持久 objectives。组合 any 可以在一个谓词成立时为真；不要误以为所有分支必须有事件。
 
@@ -76,7 +76,7 @@ autoAccept/autoClaim 必须显式配置。仅有 completion 满足不会绕过 R
 
 对话 JSON：id、character、start、nodes。每节点 id/text/condition/options；每选项 id/text/condition、可选 next 和 action。原版 NPC 对话最多两个按钮，因此每节点最多两选项。进入时首选 start（条件成立时），否则按配置顺序选择首个成立节点；点击后的 next 也是优先候选，条件不成立时回到首个有效节点。
 
-动作仅允许 accept、deliver、claim；引用稳定 quest ID，deliver 另指定 objective ID。对话只调用任务服务，不直接改存档或发奖。next 只在一次有效玩家点击后跳转一次，任务引用对话不会反向执行，因此允许普通导航环但没有递归执行环。
+动作允许 accept、deliver、claim、openShop；引用稳定 quest ID，deliver 另指定 objective ID。对话只调用任务服务，不直接改存档或发奖。next 只在一次有效玩家点击后跳转一次，任务引用对话不会反向执行，因此允许普通导航环但没有递归执行环。
 
 文本支持 `{name:任务ID}`、`{rewards:任务ID}`、`{required:任务ID:目标ID}`、`{count:任务ID:目标ID}`。它们是固定替换，不是脚本语言。`traveler-chat` 的 smalltalk 节点条件为 always，无任务动作，展示与任务无关的闲聊。
 
@@ -97,3 +97,63 @@ Region/anchor JSON 使用 `map: madake-adventure` 和 `units: tiles`；区域矩
 任务协议包号 6/7/8 已从未发布草稿 v1 升级到 v2：头包含版本、完整目录 SHA256 和地图 scope；数据为任务 ID、阶段、objective ID/计数，动作仅提交 NPC/对话/节点/选项与菜单修订号。旧草稿客户端或配置哈希不同会被拒绝，需要双方重建安装同一模组。非任务 0～5 包号及格式不变。
 
 角色存档首次入服仍被信任一次，不能防离线改档、回档、重连上传伪造阶段或发奖与保存间断线造成重复；原版背包同步也不是防作弊库存。没有服务器持久账号台账，不宣称严格防刷。共享任务归属与参与奖励尚未确定，world scope 拒绝加载，暂不实现共享主线/Boss/攻略活动。
+
+
+## 极简任务 HUD
+
+左侧从屏幕高度约 40% 开始显示 Active/Ready；仅原生字体黑描边文字，没有背景、边框或进度条。任务名金黄；展开后的描述/目标白色，待结算提示绿色。点击任务名展开/折叠，刷新按任务 ID 保留状态；换地图/角色清理。领取即移除，背包打开、非冒险图、无当前任务时隐藏。文字自动换行，最多占至约屏幕高度 90%，超出后在文字处滚轮，或点击底部页数循环翻页。仅文字矩形占用鼠标。
+
+HUD 通过 `ReadCurrent` 读取现有同步状态；不调用创建进度的方法、不新增任务包/存档。谓词和对话占位符也改为只读查询。交付显示实际累计交付数，绝不是当前背包数量；any 显示所有真实分支计数，未完成分支仍为 0；空目标仍显示结算条件。
+
+目标默认按 type + 本地化资源名称生成（交付、击杀、交谈、区域进入、完成对话）；结算按条件树生成“且/或”、角色配置名称、区域 ID/坐标、数量。可选 `objectives[].text` 覆盖目标标签；HUD 仍追加实际 `当前/要求`，不要手填数量。可选 `completion.text` 覆盖结算说明；省略时直接从条件生成，避免定义改数量却漏改文字。这两个字段仅显示，不改变判定，非空且最长 2048 字符。
+
+## 多轮剧情、任务菜单与链
+
+旅人补给关闭 autoAccept：菜单“补给委托”→介绍→缘由→数量与奖励→明确同意，最后一个选项才 accept；任意中断/拒绝不接取，重新打开从菜单进入。旧稳定任务 ID、gel objective 和旧存档迁移不变。
+
+每节点仍最多两个按钮。可选 `routes` 将导航别名映射到有序的节点 ID 数组，例如：
+
+```json
+"routes": {"supplies": ["supplies-0", "supplies-1", "supplies-3", "supplies-2"]}
+```
+
+`next: "supplies"` 只选择数组中首个条件成立的**节点**，然后停下等待玩家；数组非空、目标必须存在、别名不可与节点同名。不能指向另一个 route，不执行递归路由或动作。全部不成立则回 start。start 本身必须是节点。用互斥 questStage 条件区分未接/进行中/待结算/完成；主菜单只导航，不依赖“首个可用任务”的全局顺序，因此多任务不会互相遮蔽。
+
+本轮共六个 JSON 任务：
+
+| 角色/入口 | 任务与关系 | 操作路径 |
+| --- | --- | --- |
+| 旅人 | 原补给 `prototype-traveler.supplies.v1` | 补给委托；三轮后确认接取；同角色交付/领奖 |
+| 旅人 | 独立 `sample.traveler-patrol.v1` | 其他事务→路途见闻；接取后与补给员交谈，再找旅人领奖 |
+| 旅人 | 后续 `sample.traveler-followup.v1` | 补给已领取→其他事务→后续与闲聊→旅人的谢意；零目标手动领奖 |
+| 区域→补给员 | 原 `sample.region-tour.v1` | 区域自动接取，补给员主菜单拜访结算 |
+| 装备→补给员 | 原 `sample.after-supplies.v1` | 拜访后木套木剑自动接取，旅人闲聊结束或蓝史莱姆任一目标，补给员其他事务→战斗准备 |
+| 补给员 | `sample.quartermaster-stock.v1` | 拜访已领取→其他事务→备货与商店→备货任务；交付木材并领奖 |
+
+任务已完成仍有感谢对话、闲聊、返回菜单和其他事务。NPC 仍只关联一个对话入口，无任务字段；新增的三条任务不增加 C# 专属字段/处理器或网络格式。
+
+## 独立可选商店（本轮仅开放单人）
+
+`Data/Shops/quartermaster.json` 是最小示例：
+
+```json
+{
+  "id": "quartermaster-supplies",
+  "currency": "coins",
+  "unlock": {"type": "questCompleted", "target": "sample.quartermaster-stock.v1"},
+  "products": [
+    {"item": "Terraria/LesserHealingPotion", "price": 100},
+    {"item": "Terraria/Torch", "price": 25}
+  ]
+}
+```
+
+price 是铜币单位的整数 1..100000000（原版商店可能显示原版购物折扣后的价格），仅原版钱币；不支持原石或自定义货币。unlock 可省略（always），只允许现有谓词条件树，不能写事件。每店 1～38 个不同商品，保留原版槽位限制；资源须存在。目录、商品资源和解锁任务引用随全目录原子校验并计入配置 SHA256。改 JSON 需重建/重载，双方配置不一致仍拒绝同步。
+
+对话选项使用 `"action": {"type":"openShop","shop":"quartermaster-supplies"}`。这个动作只能有 type/shop；任务动作仍用 quest，可选 objective 仅用于 deliver。对话条件可隐藏未解锁按钮，但 ShopService 会再次验证地图、角色实体/距离、存活、初始化状态、对话白名单入口及 unlock。商店配置不持有 NPC/对话 ID，任务不持有商店 ID；入口关联仅在对话动作中。补给员完成备货领奖后，从“备货与商店→商店与闲聊”购买；旅人没有入口，因此不能打开该商店。
+
+单人使用原版商店 UI、原版钱币扣款和商品生成路径；购买前检查当前解锁、角色、距离、商品与配置价格，禁止出售/买回（本轮不做经济循环）。
+
+**联机明确禁用**：已安装 stable 的 `ModPlayer.CanBuyItem`、`ModifyActiveShop` 文档均标明只在本地客户端调用。原版交易/库存同步不能当作服务端权威交易路径。服务端与 MultiplayerClient 的 openShop 都返回失败，不新增一个只能靠隐藏按钮保护的联机商店；原版库存可被修改的既有信任边界仍存在，此禁用不是反作弊证明。
+
+后续最小方案：复用原版窗口展示，用受控购买请求携带 shop/product ID、数量和服务端签发的一次性会话修订号；服务端独立验证角色、距离、个人解锁、配置价格、库存/货币与发货空间，原子扣款发货并同步，客户端原版购买钩子禁止本地交易。还需明确银行钱币范围、库存同步竞争及断线幂等策略，再进行双客户端越权/重放验收。本轮未实现此购买协议，**不宣称完成联机商店要求**。

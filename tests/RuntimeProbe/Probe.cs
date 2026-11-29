@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json.Nodes;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -20,7 +21,7 @@ public sealed class ProbeSystem : ModSystem
     private static Mod target;
     private const BindingFlags Flags=BindingFlags.Static|BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
     private static Type T(string name)=>code.GetType("madake1.Common."+name,true);
-    private static object Call(string type,string method,params object[] args)=>T(type).GetMethod(method,Flags).Invoke(null,args);
+    private static object Call(string type,string method,params object[] args)=>T(type).GetMethods(Flags).Single(m=>m.Name==method&&m.IsStatic).Invoke(null,args);
     private static object Field(object obj,string name)=>obj.GetType().GetField(name,Flags).GetValue(obj);
     private static object Property(object obj,string name)=>obj.GetType().GetProperty(name,Flags).GetValue(obj);
     private static object QP(Player player)=>typeof(Player).GetMethods().Single(m=>m.Name=="GetModPlayer"&&m.IsGenericMethod&&m.GetParameters().Length==0).MakeGenericMethod(T("Quests.QuestPlayer")).Invoke(player,null);
@@ -35,9 +36,37 @@ public sealed class ProbeSystem : ModSystem
         player.active=true;player.dead=false;player.statLife=100;player.statLifeMax=100;
     }
     private static string Open(Player player,NPC npc)=>(string)Call("Dialogue.DialogueService","Open",player,npc.whoAmI);
-    private static string Choose(Player p,NPC npc,string option)
+    private static string RawChoose(Player p,NPC npc,string option)
     {
         var state=QP(p);return (string)Call("Dialogue.DialogueService","Choose",p,npc.whoAmI,Field(state,"Dialogue"),Field(state,"Node"),option,Field(state,"Revision"));
+    }
+    // Traverse only visible navigation edges. All steps still use the production validated service.
+    private static string Choose(Player p,NPC npc,string option)
+    {
+        var state=QP(p);
+        var dialogues=(IDictionary)T("Data.AdventureCatalog").GetProperty("Dialogues",Flags).GetValue(null);
+        var dialogue=dialogues[Field(state,"Dialogue")];
+        var nodes=(IDictionary)Property(dialogue,"Nodes");
+        var pending=new Queue<(string Node,List<string> Path)>();var seen=new HashSet<string>();
+        pending.Enqueue(((string)Field(state,"Node"),new()));
+        while(pending.Count>0)
+        {
+            var current=pending.Dequeue();if(!seen.Add(current.Node))continue;
+            var n=nodes[current.Node];
+            var options=((IEnumerable)Property(n,"Options")).Cast<object>().Where(o=>(bool)Call("Quests.QuestRuntime","Evaluate",p,Property(o,"Condition"),null)).ToArray();
+            if(options.Any(o=>(string)Property(o,"Id")==option))
+            {
+                foreach(string step in current.Path) {string result=RawChoose(p,npc,step);if(result!="")return result;}
+                return RawChoose(p,npc,option);
+            }
+            foreach(var o in options)
+            {
+                string next=(string)Property(o,"Next");if(next==""||Property(o,"Action")!=null|| (bool)Property(o,"Complete"))continue;
+                var targetNode=Call("Dialogue.DialogueService","Node",p,dialogue,next);if(targetNode==null)continue;
+                pending.Enqueue(((string)Property(targetNode,"Id"),current.Path.Append((string)Property(o,"Id")).ToList()));
+            }
+        }
+        return "option not reachable: "+option;
     }
     public override void PostWorldLoad()
     {
@@ -62,8 +91,13 @@ public sealed class ProbeSystem : ModSystem
             int rewardType=(int)Call("Data.AdventureCatalog","ResolveItem",rewardKey);
             player.Center=traveler.Center;other.Center=traveler.Center;
             Check(Open(player,traveler)=="","real NPC dialogue opens");
+            Check(Stage(player,quest)==0,"opening does not autoaccept");
+            Check(RawChoose(player,traveler,"supplies")==""&&Stage(player,quest)==0,"story round one");
+            Check(RawChoose(player,traveler,"listen")==""&&Stage(player,quest)==0,"story round two");
+            Check(RawChoose(player,traveler,"refuse")==""&&Stage(player,quest)==0,"refusal does not accept or finish conversation");
             Check(Choose(player,traveler,"accept")==""&&Stage(player,quest)==1,"accept via JSON dialogue action");
             Check(Stage(other,quest)==0,"second player independent");
+            Check(Choose(player,traveler,"accept-patrol")==""&&Stage(player,quest)==1&&Stage(player,"sample.traveler-patrol.v1")==1,"two independent tasks active at same NPC");
             player.inventory[0].SetDefaults(ItemID.Gel);player.inventory[0].stack=4;
             Check(Choose(player,traveler,"deliver")==""&&Count(player,quest,"gel")==4,"partial actual inventory delivery");
             Check(player.inventory[0].IsAir,"four gel removed from real inventory");
@@ -100,7 +134,10 @@ public sealed class ProbeSystem : ModSystem
             other.armor[0].SetDefaults(ItemID.WoodHelmet);other.armor[1].SetDefaults(ItemID.WoodBreastplate);other.armor[2].SetDefaults(ItemID.WoodGreaves);
             Call("Quests.QuestRuntime","Tick",other);
             Check(Stage(other,"sample.after-supplies.v1")==1,"equipment and prerequisite autoaccept");
-            other.Center=traveler.Center;Open(other,traveler);Choose(other,traveler,"smalltalk");Choose(other,traveler,"finish");
+            other.Center=traveler.Center;Open(other,traveler);
+            Choose(other,traveler,"supplies");Choose(other,traveler,"listen");Choose(other,traveler,"refuse");
+            Check(Count(other,"sample.after-supplies.v1","conversation")==0,"refusal and menu navigation do not finish dialogue objective");
+            Choose(other,traveler,"smalltalk");Choose(other,traveler,"finish");
             Check(Stage(other,"sample.after-supplies.v1")==3,"independent dialogue completion event finishes any objective");
             Check(Count(other,"sample.after-supplies.v1","slime")==0,"unused any branch remains zero");
             other.Center=quartermaster.Center;Open(other,quartermaster);other.inventory[0].TurnToAir();
@@ -108,6 +145,45 @@ public sealed class ProbeSystem : ModSystem
             other.inventory[0].SetDefaults(ItemID.WoodenSword);
             Check(Choose(other,quartermaster,"claim-equipment")==""&&Stage(other,"sample.after-supplies.v1")==2,"equipment quest reward");
             Check(Stage(player,"sample.after-supplies.v1")==0,"other player's tasks unaffected");
+            // Independent optional shop module: enforce unlock/role/distance and fail closed in MP.
+            Check(!(bool)Call("Shops.ShopService","CanOpen",player,quartermaster.whoAmI,"quartermaster-supplies"),"locked shop refused");
+            Check(!(bool)Call("Shops.ShopService","CanOpen",other,traveler.whoAmI,"quartermaster-supplies"),"traveler has no shop");
+            other.Center=quartermaster.Center;Open(other,quartermaster);
+            Check(Choose(other,quartermaster,"accept-stock")==""&&Stage(other,"sample.quartermaster-stock.v1")==1,"second NPC chained task accessible");
+            other.inventory[1].SetDefaults(ItemID.Wood);other.inventory[1].stack=5;
+            Check(Choose(other,quartermaster,"deliver-stock")==""&&other.inventory[1].IsAir,"stock consumes actual wood");
+            Check(Choose(other,quartermaster,"claim-stock")==""&&Stage(other,"sample.quartermaster-stock.v1")==2,"stock chain claimed");
+            Check((bool)Call("Shops.ShopService","CanOpen",other,quartermaster.whoAmI,"quartermaster-supplies"),"personal stock completion unlocks shop");
+            var product=new Item(ItemID.Torch);product.shopCustomPrice=25;product.shopSpecialCurrency=-1;
+            Check(!(bool)Call("Shops.ShopService","CanBuy",other,quartermaster,product),"purchase without opened shop denied");
+            T("Shops.ShopService").GetField("selected",Flags).SetValue(null,"quartermaster-supplies");
+            T("Shops.ShopService").GetField("selectedNpc",Flags).SetValue(null,quartermaster.whoAmI);
+            Check((bool)Call("Shops.ShopService","CanBuy",other,quartermaster,product),"configured product validator allows unlocked local player");
+            product.shopCustomPrice=1;
+            Check(!(bool)Call("Shops.ShopService","CanBuy",other,quartermaster,product),"altered price rejected");
+            product.shopCustomPrice=25;
+            Check(!(bool)Call("Shops.ShopService","CanBuy",player,quartermaster,product),"other player cannot inherit unlock");
+            Call("Shops.ShopService","Reset");
+            Main.netMode=NetmodeID.Server;
+            Check(!(bool)Call("Shops.ShopService","CanOpen",other,quartermaster.whoAmI,"quartermaster-supplies"),"server shop request disabled");
+            Main.netMode=NetmodeID.MultiplayerClient;
+            Check(!(bool)Call("Shops.ShopService","CanOpen",other,quartermaster.whoAmI,"quartermaster-supplies"),"client shop request disabled");
+            Main.netMode=NetmodeID.SinglePlayer;
+            other.position.X+=1000;
+            Check(!(bool)Call("Shops.ShopService","CanOpen",other,quartermaster.whoAmI,"quartermaster-supplies"),"remote shop denied");
+            other.Center=quartermaster.Center;
+            // Read-only state/text must not populate quest records for a fresh player.
+            var untouched=Main.player[6];Init(untouched);
+            var read=(IDictionary)Property(QP(untouched),"ReadCurrent");int originalCount=read.Count;
+            Call("UI.QuestHud","ConditionText",Property(definition,"Completion"));
+            Call("Quests.QuestRuntime","Predicate",untouched,"questStage",quest,0);
+            Call("Dialogue.DialogueService","Format",untouched,"{count:"+quest+":gel}");
+            Check(((IDictionary)Property(QP(untouched),"ReadCurrent")).Count==originalCount,"presentation queries create no task records");
+            player.Center=traveler.Center;Open(player,traveler);
+            Check(Stage(player,"sample.traveler-patrol.v1")==1,"independent task persists after supplies claimed");
+            Check(Choose(player,traveler,"accept-followup")==""&&Stage(player,"sample.traveler-followup.v1")==3,"traveler followup accessible and empty goals ready");
+            Check(Choose(player,traveler,"claim-followup")==""&&Stage(player,"sample.traveler-followup.v1")==2,"traveler chain completion");
+            Check(Choose(player,traveler,"smalltalk")==""&&Choose(player,traveler,"finish")=="","chat remains available after quests");
             // Legacy count migration is the only old adapter; old Ready/Claimed preserve semantics.
             string scope=(string)T("WorldRules.AdventureWorldSystem").GetProperty("ProgressScope",Flags).GetValue(null);
             var fresh=Main.player[2];Init(fresh);
@@ -132,6 +208,29 @@ public sealed class ProbeSystem : ModSystem
                 Call("Quests.QuestPackets","Handle",Enum.ToObject(T("Networking.MyMessageType"),7),new System.IO.BinaryReader(stream),0);
                 Main.netMode=NetmodeID.SinglePlayer;Check(Stage(player,quest)==2,"wrong scope packet cannot mutate tasks");
             }
+            // Invalid definitions must leave the published catalog/hash unchanged.
+            var sourceType=T("Quests.Definitions.DefinitionSource");
+            var originalFiles=target.GetFileNames().Where(f=>f.EndsWith(".json")&&new[]{"Data/Quests/","Data/Dialogue/","Data/NPCs/","Data/Regions/","Data/Shops/"}.Any(f.StartsWith)).ToArray();
+            var originalHash=T("Data.AdventureCatalog").GetProperty("Hash",Flags).GetValue(null);
+            void InvalidCatalog(string path,Action<JsonObject> mutate,string field)
+            {
+                var inputs=Array.CreateInstance(sourceType,originalFiles.Length);
+                for(int i=0;i<originalFiles.Length;i++)
+                {
+                    string json=System.Text.Encoding.UTF8.GetString(target.GetFileBytes(originalFiles[i]));
+                    if(originalFiles[i]==path){var value=JsonNode.Parse(json).AsObject();mutate(value);json=value.ToJsonString();}
+                    inputs.SetValue(Activator.CreateInstance(sourceType,Flags,null,new object[]{originalFiles[i],json},null),i);
+                }
+                try{Call("Data.AdventureCatalog","Load",inputs);throw new Exception("invalid catalog accepted");}
+                catch(TargetInvocationException ex){Check(ex.InnerException.Message.Contains(field),"invalid catalog diagnostic: "+field);}
+                Check(Equals(originalHash,T("Data.AdventureCatalog").GetProperty("Hash",Flags).GetValue(null)),"atomic catalog retained");
+            }
+            InvalidCatalog("Data/Shops/quartermaster.json",v=>v["products"][0]["price"]=0,"price");
+            InvalidCatalog("Data/Shops/quartermaster.json",v=>v["products"][0]["item"]="Terraria/Missing","item");
+            InvalidCatalog("Data/Shops/quartermaster.json",v=>v["unlock"]["target"]="missing-quest","unlock");
+            InvalidCatalog("Data/Dialogue/quartermaster.json",v=>v["nodes"].AsArray().First(n=>n["id"].GetValue<string>()=="shop-menu")["options"][0]["action"]["shop"]="missing-shop","shop");
+            InvalidCatalog("Data/Dialogue/traveler.json",v=>v["routes"]["supplies"][0]="missing-node","routes");
+            InvalidCatalog("Data/Dialogue/traveler.json",v=>v["nodes"][0]["options"][0]["complete"]="yes","complete");
             string report=$"PASS: {checks} in-engine runtime assertions; gel={required}; reward={rewardKey} x{rewardCount}";
             Mod.Logger.Info(report);System.IO.File.WriteAllText(System.IO.Path.Combine(Main.SavePath,"probe-result.txt"),report);
         }

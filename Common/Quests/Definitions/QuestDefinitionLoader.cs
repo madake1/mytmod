@@ -222,10 +222,10 @@ internal static class QuestDefinitionLoader
             var trigger = Required(value, "triggers", path);
             Shape(trigger, "$.triggers", "autoAccept", "condition");
             var completion = Required(value, "completion", path);
-            Shape(completion, "$.completion", "autoClaim", "condition");
+            Shape(completion, "$.completion", "autoClaim", "condition", "text");
             var objectives = Array(Required(value, "objectives", path), "$.objectives", (v,p) =>
             {
-                Shape(v,p,"id","type","target","count","delivery");
+                Shape(v,p,"id","type","target","count","delivery","text");
                 string type = Text(Required(v,"type",p),p+".type");
                 if (type != "delivery" && !Conditions.Events.Contains(type)) throw Error(p+".type", "objective must be a delivery or persistent event counter");
                 string target = Text(Required(v,"target",p),p+".target");
@@ -233,7 +233,7 @@ internal static class QuestDefinitionLoader
                 Condition delivery = null;
                 if (type == "delivery") delivery = Condition(Required(v,"delivery",p),p+".delivery",true);
                 else if (v.TryGetProperty("delivery", out _)) throw Error(p+".delivery", "only delivery objectives have entry conditions");
-                return new Objective(Text(Required(v,"id",p),p+".id",true),type,target,Count(Required(v,"count",p),p+".count"),delivery);
+                return new Objective(Text(Required(v,"id",p),p+".id",true),type,target,Count(Required(v,"count",p),p+".count"),delivery,v.TryGetProperty("text",out var ot)?Text(ot,p+".text"):"");
             });
             if (objectives.Select(o => o.Id).Distinct().Count() != objectives.Count) throw Error("$.objectives", "duplicate objective ID");
             var rewards = Array(Required(value,"rewards",path),"$.rewards",(v,p) =>
@@ -250,7 +250,7 @@ internal static class QuestDefinitionLoader
             return new(id,Text(Required(value,"name",path),"$.name"),Text(Required(value,"description",path),"$.description"),scope,
                 prerequisites,Condition(Required(trigger,"condition","$.triggers"),"$.triggers.condition",true),objectives,mode,
                 Condition(Required(completion,"condition","$.completion"),"$.completion.condition",true),
-                Boolean(trigger,"autoAccept","$.triggers"),Boolean(completion,"autoClaim","$.completion"),rewards,dialogues);
+                Boolean(trigger,"autoAccept","$.triggers"),Boolean(completion,"autoClaim","$.completion"),rewards,dialogues,completion.TryGetProperty("text",out var ct)?Text(ct,"$.completion.text"):"");
         }
     }
 }

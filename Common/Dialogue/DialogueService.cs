@@ -1,16 +1,20 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using madake1.Common.Data;
 using madake1.Common.NpcBehavior;
 using madake1.Common.Quests;
 using madake1.Common.Quests.Definitions;
 using Terraria;
+using madake1.Common.Shops;
 using Terraria.ID;
 namespace madake1.Common.Dialogue;
 internal static class DialogueService
 {
     internal static DialogueNode Node(Player player,DialogueDefinition dialogue,string preferred="")
     {
+        if(dialogue.Routes.TryGetValue(preferred,out var candidates))
+            preferred=candidates.FirstOrDefault(id=>QuestRuntime.Evaluate(player,dialogue.Nodes[id].Condition))??"";
         if(preferred!=""&&dialogue.Nodes.TryGetValue(preferred,out var node)&&QuestRuntime.Evaluate(player,node.Condition))return node;
         if(dialogue.Nodes.TryGetValue(dialogue.Start,out var start)&&QuestRuntime.Evaluate(player,start.Condition))return start;
         return dialogue.Nodes.Values.FirstOrDefault(n=>QuestRuntime.Evaluate(player,n.Condition));
@@ -40,10 +44,12 @@ internal static class DialogueService
         if(option==null||!QuestRuntime.Evaluate(player,option.Condition))return "当前选项不可用。";
         state.Revision++; // Consume the menu revision before any side effect.
         var context=new QuestEvent(++state.Sequence,"npcInteraction",character.Id);
-        bool success=option.Action==null||QuestRuntime.Execute(player,option.Action.Quest,option.Action.Type,option.Action.Objective,context);
-        if(success&&option.Next=="")QuestRuntime.Dispatch(player,"dialogueCompleted",dialogue.Id);
+        bool success=option.Action==null || (option.Action.Type=="openShop"
+            ? ShopService.Open(player,npcIndex,option.Action.Shop)
+            : QuestRuntime.Execute(player,option.Action.Quest,option.Action.Type,option.Action.Objective,context));
+        if(success&&option.Complete)QuestRuntime.Dispatch(player,"dialogueCompleted",dialogue.Id);
         state.Node=Node(player,dialogue,success?option.Next:nodeId)?.Id??"";
-        return success?"":"条件未满足，未交付或领奖；请检查任务与背包。";
+        return success?"":option.Action?.Type=="openShop"?"商店暂不可用：需完成解锁任务；联机交易尚未开放。":"条件未满足，未交付或领奖；请检查任务与背包。";
     }
     internal static string Format(Player player,string text)
     {
@@ -55,7 +61,7 @@ internal static class DialogueService
             foreach(var o in q.Objectives)
             {
                 text=text.Replace("{required:"+q.Id+":"+o.Id+"}",o.Count.ToString());
-                text=text.Replace("{count:"+q.Id+":"+o.Id+"}",player.GetModPlayer<QuestPlayer>().Progress(q.Id).Counts[o.Id].ToString());
+                text=text.Replace("{count:"+q.Id+":"+o.Id+"}",(player.GetModPlayer<QuestPlayer>().ReadCurrent.TryGetValue(q.Id,out var progress)?progress.Counts.GetValueOrDefault(o.Id):0).ToString());
             }
         }
         return text;
@@ -87,7 +93,7 @@ internal static class DialogueService
         if(Main.netMode==NetmodeID.SinglePlayer)
         {
             string result=Choose(player,npcIndex,d.Id,n.Id,options[index].Id,state.Revision);
-            Main.npcChatText=(result==""?"":result+"\n")+CurrentText(player);
+            if(Main.npcShop==0)Main.npcChatText=(result==""?"":result+"\n")+CurrentText(player);
         }
         else QuestPackets.Choose(npcIndex,d.Id,n.Id,options[index].Id,state.Revision);
     }

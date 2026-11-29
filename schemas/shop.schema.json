@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "可选钱币商店（单人原版 UI）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "currency",
+    "products"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$"
+    },
+    "currency": {
+      "const": "coins"
+    },
+    "unlock": {
+      "$ref": "dialogue.schema.json#/$defs/predicate"
+    },
+    "products": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 38,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "price"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000
+          }
+        }
+      }
+    }
+  }
+}

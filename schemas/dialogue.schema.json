@@ -67,7 +67,8 @@
                       "enum": [
                         "accept",
                         "deliver",
-                        "claim"
+                        "claim",
+                        "openShop"
                       ]
                     },
                     "quest": {
@@ -77,11 +78,14 @@
                     "objective": {
                       "type": "string",
                       "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$"
+                    },
+                    "shop": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$"
                     }
                   },
                   "required": [
-                    "type",
-                    "quest"
+                    "type"
                   ],
                   "allOf": [
                     {
@@ -96,9 +100,58 @@
                         "required": [
                           "objective"
                         ]
+                      },
+                      "else": {
+                        "not": {
+                          "required": [
+                            "objective"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "type": {
+                            "const": "openShop"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "shop"
+                        ],
+                        "not": {
+                          "anyOf": [
+                            {
+                              "required": [
+                                "quest"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "objective"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "else": {
+                        "required": [
+                          "quest"
+                        ],
+                        "not": {
+                          "required": [
+                            "shop"
+                          ]
+                        }
                       }
                     }
                   ]
+                },
+                "complete": {
+                  "type": "boolean",
+                  "default": false
                 }
               },
               "required": [
@@ -120,6 +173,21 @@
       },
       "minItems": 1,
       "maxItems": 128
+    },
+    "routes": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 128,
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$"
+        }
+      }
     }
   },
   "required": [

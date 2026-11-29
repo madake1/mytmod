@@ -7,12 +7,12 @@ namespace madake1.Common.Quests.Definitions;
 // Pure domain types. The game adapter supplies authoritative predicates/events and performs side effects.
 internal sealed record Condition(string Type, string Target, int Count, IReadOnlyList<Condition> Children);
 internal enum QuestStage : byte { NotAccepted = 0, Active = 1, Claimed = 2, Ready = 3 }
-internal sealed record Objective(string Id, string Type, string Target, int Count, Condition Delivery);
+internal sealed record Objective(string Id, string Type, string Target, int Count, Condition Delivery, string Text = "");
 internal sealed record Reward(string Item, int Count);
 internal sealed record QuestDefinition(string Id, string Name, string Description, string Scope,
     Condition Prerequisites, Condition Trigger, IReadOnlyList<Objective> Objectives, string ObjectiveMode,
     Condition Completion, bool AutoAccept, bool AutoClaim, IReadOnlyList<Reward> Rewards,
-    IReadOnlyList<string> Dialogues);
+    IReadOnlyList<string> Dialogues, string CompletionText = "");
 internal sealed record QuestEvent(long Sequence, string Type, string Target, int Count = 1);
 
 internal static class Conditions

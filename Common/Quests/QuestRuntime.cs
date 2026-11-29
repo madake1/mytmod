@@ -16,8 +16,8 @@ internal static class QuestRuntime
         var state=player.GetModPlayer<QuestPlayer>();
         return type switch
         {
-            "questCompleted"=>AdventureCatalog.Quests.ContainsKey(target)&&state.Progress(target).Stage==QuestStage.Claimed,
-            "questStage"=>AdventureCatalog.Quests.ContainsKey(target)&&(int)state.Progress(target).Stage==count,
+            "questCompleted"=>AdventureCatalog.Quests.ContainsKey(target)&&state.StageOf(target)==QuestStage.Claimed,
+            "questStage"=>AdventureCatalog.Quests.ContainsKey(target)&&(int)state.StageOf(target)==count,
             "bossDefeated"=>target=="eyeOfCthulhu"&&NPC.downedBoss1,
             "inventory"=>InventoryCount(player,AdventureCatalog.Items[target])>=count,
             "held"=>player.HeldItem.type==AdventureCatalog.Items[target]&&player.HeldItem.stack>=count,

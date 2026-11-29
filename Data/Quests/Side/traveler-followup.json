@@ -1,0 +1,34 @@
+{
+  "$schema": "../../../schemas/quest.schema.json",
+  "version": 1,
+  "id": "sample.traveler-followup.v1",
+  "name": "旅人的谢意",
+  "description": "补给齐备后，向旅人确认下一段旅程。",
+  "scope": "personal",
+  "prerequisites": {
+    "type": "questCompleted",
+    "target": "prototype-traveler.supplies.v1"
+  },
+  "triggers": {
+    "autoAccept": false,
+    "condition": {
+      "type": "npcInteraction",
+      "target": "prototype-traveler"
+    }
+  },
+  "objectiveMode": "all",
+  "objectives": [],
+  "completion": {
+    "autoClaim": false,
+    "condition": {
+      "type": "npcInteraction",
+      "target": "prototype-traveler"
+    }
+  },
+  "rewards": [
+    {
+      "item": "Terraria/LesserHealingPotion",
+      "count": 1
+    }
+  ]
+}

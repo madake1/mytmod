@@ -48,3 +48,11 @@ JSON 在加载阶段应最终校验物品存在、数量合法、蓝池非空、
 - `Common/Regions`：tile 单位半开区域、底部中心锚点和服务器外→内检测；不保存任务状态。
 
 旧 `TravelerQuest`、专属 `QuestProgress/QuestService/QuestDialogue` 和生成器已删除，新 JSON 框架是唯一执行路径。AdventurePlayer 保留水晶及旧任务兼容读取；旧 AdventureState 不写新 QuestPlayer。完整格式与时序见 [JSON 指南](QUEST_JSON_GUIDE.md)，实际验收矩阵见 [任务验证](QUESTS.md)。
+
+
+## HUD / 菜单 / 可选商店扩展
+
+- `Common/UI/QuestHud` 只渲染目录与只读 `QuestPlayer.ReadCurrent`，展开/滚动状态仅存在客户端 UI；不创建任务记录、改目标、加任务包或存档。
+- Dialogue 通过条件路由别名导航到单个节点；`complete: true` 明确标记剧情事件。只有受控任务动作调用 QuestRuntime，openShop 调用独立 ShopService；普通导航不会隐式完成剧情。
+- `Common/Shops/ShopDefinition` 是独立 JSON 定义；`ShopService` 管可选入口授权、单人原版 UI 商品和交易前校验。NPC 通用外观适配只提供空商店渲染入口；无 JSON openShop 即没有可访问商店。任务不调用商店，商店通过通用谓词查询个人解锁，不直接修改任务进度。
+- 商店全目录加入原子发布、资源/引用校验和配置哈希。stable 原版交易回调仅本地执行，联机店入口当前明确拒绝；后续服务端购买协议是独立工作，不把原版库存同步描述为交易安全。

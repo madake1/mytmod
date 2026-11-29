@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using madake1.Common.Dialogue;
 using Terraria;
+using madake1.Common.Shops;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -33,6 +34,10 @@ public abstract class ConfiguredCharacterNpc : ModNPC
     public override bool CanTownNPCSpawn(int numTownNPCs) => false;
 
     public override List<string> SetNPCNameList() => new() { DisplayName.Value };
+
+    // Empty adapter shop; optional JSON actions supply the contents when opened.
+    public override void AddShops() => new NPCShop(Type,ShopService.AdapterName).Register();
+    public override void ModifyActiveShop(string shopName,Item[] items) => ShopService.Fill(NPC,items);
 
     public override string GetChat() => DialogueService.Chat(NPC.whoAmI);
 
