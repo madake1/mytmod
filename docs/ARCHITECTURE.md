@@ -41,3 +41,7 @@ JSON 在加载阶段应最终校验物品存在、数量合法、蓝池非空、
 ## 个人任务
 
 任务按定义、纯状态转换、对话、服务、协议分离在 Common/Quests；NPC 仅转发对话和点击，AdventurePlayer 保存地图副本内的阶段和交付计数。新任务不使用旧 AdventureState 上传作为实时权威来源。详见 [个人任务](QUESTS.md) 的存档兼容、联机信任边界和验收记录。
+
+### 数据定义边界（通用化第一小阶段）
+
+`Common/Quests/Definitions` 只处理 JSON、引用、条件求值和纯状态转换，不依赖 Terraria、NPC 类型、背包或网络。`Conditions` 区分谓词和本次离散事件；`ObjectiveProgress` 只记接取后的持久目标计数。游戏适配器负责提供可信上下文、执行物品动作和调度显式自动策略；它尚未替换现有旅人服务。对话、NPC 行为和区域模块将单独接入，详见 [JSON 编写指南](QUEST_JSON_GUIDE.md)。

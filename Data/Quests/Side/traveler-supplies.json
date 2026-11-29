@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../schemas/quest.schema.json",
+  "version": 1,
+  "id": "prototype-traveler.supplies.v1",
+  "name": "旅人的补给（配置定义预览）",
+  "description": "分批交付 10 个凝胶，领取 3 瓶弱效治疗药水。",
+  "scope": "personal",
+  "prerequisites": [],
+  "triggers": {
+    "autoAccept": false,
+    "condition": {
+      "type": "npcInteraction",
+      "target": "prototype-traveler"
+    }
+  },
+  "objectives": [
+    {
+      "id": "gel",
+      "type": "delivery",
+      "target": "Terraria/Gel",
+      "count": 10
+    }
+  ],
+  "completion": {
+    "autoClaim": false,
+    "condition": {
+      "type": "always"
+    }
+  },
+  "rewards": [
+    {
+      "item": "Terraria/LesserHealingPotion",
+      "count": 3
+    }
+  ]
+}
