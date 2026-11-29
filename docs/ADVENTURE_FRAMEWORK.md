@@ -19,7 +19,7 @@
 - `Common/Adventure/AdventurePylonTile.cs`：3×4 建筑、灰蓝贴图切换、右键和地图图标。
 - `Common/Adventure/CrystalWorldSystem.cs`：实际晶塔查找、安全落点与一次性旧晶塔迁移。
 - `Common/Adventure/AdventurePackets.cs`：解锁、传送的服务端验证和联机同步。
-- `Common/Adventure/AdventurePlayer.cs`：按地图副本保存个人解锁状态；任务进度字段保留作后续设计。
+- `Common/Adventure/AdventurePlayer.cs`：按地图副本保存个人解锁状态；任务阶段与已交付计数由个人任务服务维护，详见 [个人任务](QUESTS.md)。
 
 晶塔以作者恢复的上一版贴图为原稿，备份在 `tools/pylon_source/`。`tools/BuildAdventurePylonArt.ps1` 只加厚外缘硬勾边，并把解锁态拆为静止的底座和环、可上下移动的中央水晶、位于水晶外围的渐隐淡蓝光晕。光晕 PNG 的 RGB 已按透明度预乘，适配 Terraria 图块绘制的混合方式，避免低透明像素显示成亮青色硬边。这些图层全部在 `PreDraw` 中绘制。大地图继续使用深蓝色简约水晶图标；鼠标悬停时未解锁显示同形灰色图标，已解锁显示地图同款蓝色图标。放置道具本身使用灰色图标。
 

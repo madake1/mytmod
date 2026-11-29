@@ -1,0 +1,490 @@
+{
+  "$schema": "../../schemas/dialogue.schema.json",
+  "id": "quartermaster-chat",
+  "character": "test-quartermaster",
+  "start": "menu",
+  "nodes": [
+    {
+      "id": "menu",
+      "text": "事务目录 1/5：拜访补给站。当前状态：{status:sample.region-tour.v1}。 左侧进入本项，右侧浏览下一项。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "tour",
+          "text": "查看：拜访补给站",
+          "condition": {
+            "type": "always"
+          },
+          "next": "tour-route"
+        },
+        {
+          "id": "next-page",
+          "text": "下一项：战斗准备",
+          "condition": {
+            "type": "always"
+          },
+          "next": "equipment-page"
+        }
+      ]
+    },
+    {
+      "id": "equipment-page",
+      "text": "事务目录 2/5：战斗准备。当前状态：{status:sample.after-supplies.v1}。 左侧进入本项，右侧浏览下一项。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "equipment",
+          "text": "查看：战斗准备",
+          "condition": {
+            "type": "always"
+          },
+          "next": "equipment-route"
+        },
+        {
+          "id": "next-page",
+          "text": "下一项：补给站备货",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock-page"
+        }
+      ]
+    },
+    {
+      "id": "stock-page",
+      "text": "事务目录 3/5：补给站备货。当前状态：{status:sample.quartermaster-stock.v1}。 左侧进入本项，右侧浏览下一项。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "stock",
+          "text": "查看：补给站备货",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock"
+        },
+        {
+          "id": "next-page",
+          "text": "下一项：补给商店",
+          "condition": {
+            "type": "always"
+          },
+          "next": "shop-page"
+        }
+      ]
+    },
+    {
+      "id": "shop-page",
+      "text": "事务目录 4/5：补给商店。 左侧进入本项，右侧浏览下一项。完成补给站备货并领奖后解锁；仅使用随身钱币，点击一次购买一个，商品直接进入背包。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "open-shop",
+          "text": "购买补给",
+          "condition": {
+            "type": "always"
+          },
+          "action": {
+            "type": "openShop",
+            "shop": "quartermaster-supplies"
+          }
+        },
+        {
+          "id": "next-page",
+          "text": "下一项：闲聊",
+          "condition": {
+            "type": "always"
+          },
+          "next": "chat-page"
+        }
+      ]
+    },
+    {
+      "id": "chat-page",
+      "text": "事务目录 5/5：闲聊。 左侧进入本项，右侧浏览下一项。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "smalltalk",
+          "text": "查看：闲聊",
+          "condition": {
+            "type": "always"
+          },
+          "next": "smalltalk"
+        },
+        {
+          "id": "next-page",
+          "text": "下一项：拜访补给站",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "tour",
+      "text": "欢迎来访，领取 {rewards:sample.region-tour.v1}。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.region-tour.v1",
+        "count": 3
+      },
+      "options": [
+        {
+          "id": "claim-tour",
+          "text": "领取拜访奖励",
+          "condition": {
+            "type": "always"
+          },
+          "action": {
+            "type": "claim",
+            "quest": "sample.region-tour.v1"
+          },
+          "next": "tour-route"
+        },
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "equipment-ready",
+      "text": "战斗准备完成，保持手持木剑领取 {rewards:sample.after-supplies.v1}。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.after-supplies.v1",
+        "count": 3
+      },
+      "options": [
+        {
+          "id": "claim-equipment",
+          "text": "领取准备奖励",
+          "condition": {
+            "type": "always"
+          },
+          "action": {
+            "type": "claim",
+            "quest": "sample.after-supplies.v1"
+          },
+          "next": "equipment-route"
+        },
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "equipment-page"
+        }
+      ]
+    },
+    {
+      "id": "smalltalk",
+      "text": "补给要准备好。完成拜访后，手持木剑并装备木盔甲，可以自动接取战斗准备任务；和旅人结束一次闲聊或击杀蓝史莱姆，再来找我。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "finish",
+          "text": "结束闲聊，返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "complete": true,
+          "next": "chat-page"
+        }
+      ]
+    },
+    {
+      "id": "stock-0",
+      "text": "是否接取 补给站备货？",
+      "condition": {
+        "type": "all",
+        "conditions": [
+          {
+            "type": "questStage",
+            "target": "sample.quartermaster-stock.v1",
+            "count": 0
+          },
+          {
+            "type": "questCompleted",
+            "target": "sample.region-tour.v1"
+          }
+        ]
+      },
+      "options": [
+        {
+          "id": "accept-stock",
+          "text": "接取",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock",
+          "action": {
+            "type": "accept",
+            "quest": "sample.quartermaster-stock.v1"
+          }
+        },
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock-page"
+        }
+      ]
+    },
+    {
+      "id": "stock-1",
+      "text": "补给站备货 正在进行，请查看任务 HUD。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.quartermaster-stock.v1",
+        "count": 1
+      },
+      "options": [
+        {
+          "id": "deliver-stock",
+          "text": "交付",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock",
+          "action": {
+            "type": "deliver",
+            "quest": "sample.quartermaster-stock.v1",
+            "objective": "wood"
+          }
+        },
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock-page"
+        }
+      ]
+    },
+    {
+      "id": "stock-3",
+      "text": "补给站备货 已可结算。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.quartermaster-stock.v1",
+        "count": 3
+      },
+      "options": [
+        {
+          "id": "claim-stock",
+          "text": "领取奖励",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock",
+          "action": {
+            "type": "claim",
+            "quest": "sample.quartermaster-stock.v1"
+          }
+        },
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock-page"
+        }
+      ]
+    },
+    {
+      "id": "stock-2",
+      "text": "补给站备货 已完成，谢谢你的帮助。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.quartermaster-stock.v1",
+        "count": 2
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock-page"
+        }
+      ]
+    },
+    {
+      "id": "stock-locked",
+      "text": "备货委托尚未解锁：先完成拜访补给站并领取奖励。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "stock-page"
+        }
+      ]
+    },
+    {
+      "id": "tour-0",
+      "text": "请走出再进入出生点东侧补给站区域，任务会自动接取。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.region-tour.v1",
+        "count": 0
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "tour-1",
+      "text": "查看 HUD 完成目标后回来结算。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.region-tour.v1",
+        "count": 1
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "tour-2",
+      "text": "这项委托已经完成，谢谢你的帮助。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.region-tour.v1",
+        "count": 2
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "equipment-0",
+      "text": "拜访领奖后穿上木盔甲三件并手持木剑，任务自动接取。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.after-supplies.v1",
+        "count": 0
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "equipment-page"
+        }
+      ]
+    },
+    {
+      "id": "equipment-1",
+      "text": "查看 HUD 完成目标后回来结算。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.after-supplies.v1",
+        "count": 1
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "equipment-page"
+        }
+      ]
+    },
+    {
+      "id": "equipment-2",
+      "text": "这项委托已经完成，谢谢你的帮助。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.after-supplies.v1",
+        "count": 2
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "equipment-page"
+        }
+      ]
+    }
+  ],
+  "routes": {
+    "stock": [
+      "stock-0",
+      "stock-1",
+      "stock-3",
+      "stock-2",
+      "stock-locked"
+    ],
+    "tour-route": [
+      "tour-0",
+      "tour-1",
+      "tour",
+      "tour-2"
+    ],
+    "equipment-route": [
+      "equipment-0",
+      "equipment-1",
+      "equipment-ready",
+      "equipment-2"
+    ]
+  }
+}

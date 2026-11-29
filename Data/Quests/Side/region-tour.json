@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "scope": "personal",
+  "prerequisites": {
+    "type": "always"
+  },
+  "objectiveMode": "all",
+  "dialogues": [
+    "quartermaster-chat"
+  ],
+  "id": "sample.region-tour.v1",
+  "name": "拜访补给员",
+  "description": "走进出生点东侧的拜访区域后，向补给员领取奖励。",
+  "triggers": {
+    "autoAccept": true,
+    "condition": {
+      "type": "regionEntered",
+      "target": "quartermaster-area"
+    }
+  },
+  "objectives": [],
+  "completion": {
+    "autoClaim": false,
+    "condition": {
+      "type": "npcInteraction",
+      "target": "test-quartermaster"
+    }
+  },
+  "rewards": [
+    {
+      "item": "Terraria/Torch",
+      "count": 5
+    }
+  ]
+}

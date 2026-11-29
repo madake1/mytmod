@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "scope": "personal",
+  "prerequisites": {
+    "type": "questCompleted",
+    "target": "sample.region-tour.v1"
+  },
+  "objectiveMode": "any",
+  "dialogues": [
+    "traveler-chat",
+    "quartermaster-chat"
+  ],
+  "id": "sample.after-supplies.v1",
+  "name": "战斗准备",
+  "description": "完成拜访，手持木剑并穿上木盔甲，和旅人谈谈，再到补给员处结算。",
+  "triggers": {
+    "autoAccept": true,
+    "condition": {
+      "type": "all",
+      "conditions": [
+        {
+          "type": "held",
+          "target": "Terraria/WoodenSword",
+          "count": 1
+        },
+        {
+          "type": "equipped",
+          "target": "Terraria/WoodHelmet",
+          "count": 1
+        },
+        {
+          "type": "equipped",
+          "target": "Terraria/WoodBreastplate",
+          "count": 1
+        },
+        {
+          "type": "equipped",
+          "target": "Terraria/WoodGreaves",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "objectives": [
+    {
+      "id": "conversation",
+      "type": "dialogueCompleted",
+      "target": "traveler-chat",
+      "count": 1
+    },
+    {
+      "id": "slime",
+      "type": "kill",
+      "target": "Terraria/BlueSlime",
+      "count": 1
+    }
+  ],
+  "completion": {
+    "autoClaim": false,
+    "condition": {
+      "type": "all",
+      "conditions": [
+        {
+          "type": "npcInteraction",
+          "target": "test-quartermaster"
+        },
+        {
+          "type": "held",
+          "target": "Terraria/WoodenSword",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "rewards": [
+    {
+      "item": "madake1/YuanShi",
+      "count": 5
+    }
+  ]
+}

@@ -1,0 +1,548 @@
+{
+  "$schema": "../../schemas/dialogue.schema.json",
+  "id": "traveler-chat",
+  "character": "prototype-traveler",
+  "start": "menu",
+  "nodes": [
+    {
+      "id": "menu",
+      "text": "事务目录 1/4：旅人补给。当前状态：{status:prototype-traveler.supplies.v1}。 左侧进入本项，右侧浏览下一项。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "supplies",
+          "text": "查看：旅人补给",
+          "condition": {
+            "type": "always"
+          },
+          "next": "supplies"
+        },
+        {
+          "id": "next-page",
+          "text": "下一项：路途见闻",
+          "condition": {
+            "type": "always"
+          },
+          "next": "patrol-page"
+        }
+      ]
+    },
+    {
+      "id": "patrol-page",
+      "text": "事务目录 2/4：路途见闻。当前状态：{status:sample.traveler-patrol.v1}。 左侧进入本项，右侧浏览下一项。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "patrol",
+          "text": "查看：路途见闻",
+          "condition": {
+            "type": "always"
+          },
+          "next": "patrol"
+        },
+        {
+          "id": "next-page",
+          "text": "下一项：旅人的谢意",
+          "condition": {
+            "type": "always"
+          },
+          "next": "followup-page"
+        }
+      ]
+    },
+    {
+      "id": "followup-page",
+      "text": "事务目录 3/4：旅人的谢意。当前状态：{status:sample.traveler-followup.v1}。 左侧进入本项，右侧浏览下一项。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "followup",
+          "text": "查看：旅人的谢意",
+          "condition": {
+            "type": "always"
+          },
+          "next": "followup"
+        },
+        {
+          "id": "next-page",
+          "text": "下一项：闲聊",
+          "condition": {
+            "type": "always"
+          },
+          "next": "chat-page"
+        }
+      ]
+    },
+    {
+      "id": "chat-page",
+      "text": "事务目录 4/4：闲聊。 左侧进入本项，右侧浏览下一项。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "smalltalk",
+          "text": "查看：闲聊",
+          "condition": {
+            "type": "always"
+          },
+          "next": "smalltalk"
+        },
+        {
+          "id": "next-page",
+          "text": "下一项：旅人补给",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "supplies-0",
+      "text": "能帮我收集 {required:prototype-traveler.supplies.v1:gel} 个凝胶吗？奖励是 {rewards:prototype-traveler.supplies.v1}。",
+      "condition": {
+        "type": "questStage",
+        "target": "prototype-traveler.supplies.v1",
+        "count": 0
+      },
+      "options": [
+        {
+          "id": "listen",
+          "text": "听听缘由",
+          "condition": {
+            "type": "always"
+          },
+          "next": "story-two"
+        },
+        {
+          "id": "refuse",
+          "text": "暂不接取，返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "supplies-1",
+      "text": "已交付 {count:prototype-traveler.supplies.v1:gel}/{required:prototype-traveler.supplies.v1:gel} 个凝胶。",
+      "condition": {
+        "type": "questStage",
+        "target": "prototype-traveler.supplies.v1",
+        "count": 1
+      },
+      "options": [
+        {
+          "id": "deliver",
+          "text": "交付凝胶",
+          "condition": {
+            "type": "always"
+          },
+          "action": {
+            "type": "deliver",
+            "quest": "prototype-traveler.supplies.v1",
+            "objective": "gel"
+          },
+          "next": "supplies"
+        },
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "supplies-3",
+      "text": "补给收齐了，领取 {rewards:prototype-traveler.supplies.v1}。",
+      "condition": {
+        "type": "questStage",
+        "target": "prototype-traveler.supplies.v1",
+        "count": 3
+      },
+      "options": [
+        {
+          "id": "claim",
+          "text": "领取奖励",
+          "condition": {
+            "type": "always"
+          },
+          "action": {
+            "type": "claim",
+            "quest": "prototype-traveler.supplies.v1"
+          },
+          "next": "supplies"
+        },
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "supplies-2",
+      "text": "谢谢你的补给！向东走可以找到测试补给员。",
+      "condition": {
+        "type": "questStage",
+        "target": "prototype-traveler.supplies.v1",
+        "count": 2
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "smalltalk",
+      "text": "这里的风景不错。这个闲聊无需接取任何任务。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "finish",
+          "text": "结束闲聊，返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "complete": true,
+          "next": "chat-page"
+        }
+      ]
+    },
+    {
+      "id": "story-two",
+      "text": "旅途上的伤员需要应急药品，凝胶是制作材料。",
+      "condition": {
+        "type": "questStage",
+        "target": "prototype-traveler.supplies.v1",
+        "count": 0
+      },
+      "options": [
+        {
+          "id": "continue",
+          "text": "需要多少？",
+          "condition": {
+            "type": "always"
+          },
+          "next": "story-three"
+        },
+        {
+          "id": "refuse",
+          "text": "暂不接取，返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "story-three",
+      "text": "请交付 {required:prototype-traveler.supplies.v1:gel} 个凝胶。奖励 {rewards:prototype-traveler.supplies.v1}。愿意帮忙吗？",
+      "condition": {
+        "type": "questStage",
+        "target": "prototype-traveler.supplies.v1",
+        "count": 0
+      },
+      "options": [
+        {
+          "id": "accept",
+          "text": "明确同意接取",
+          "condition": {
+            "type": "always"
+          },
+          "next": "supplies",
+          "action": {
+            "type": "accept",
+            "quest": "prototype-traveler.supplies.v1"
+          }
+        },
+        {
+          "id": "refuse",
+          "text": "暂不接取，返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "menu"
+        }
+      ]
+    },
+    {
+      "id": "patrol-0",
+      "text": "是否接取 路途见闻？",
+      "condition": {
+        "type": "all",
+        "conditions": [
+          {
+            "type": "questStage",
+            "target": "sample.traveler-patrol.v1",
+            "count": 0
+          },
+          {
+            "type": "always"
+          }
+        ]
+      },
+      "options": [
+        {
+          "id": "accept-patrol",
+          "text": "接取",
+          "condition": {
+            "type": "always"
+          },
+          "next": "patrol",
+          "action": {
+            "type": "accept",
+            "quest": "sample.traveler-patrol.v1"
+          }
+        },
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "patrol-page"
+        }
+      ]
+    },
+    {
+      "id": "patrol-1",
+      "text": "路途见闻 正在进行，请查看任务 HUD。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.traveler-patrol.v1",
+        "count": 1
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "patrol-page"
+        }
+      ]
+    },
+    {
+      "id": "patrol-3",
+      "text": "路途见闻 已可结算。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.traveler-patrol.v1",
+        "count": 3
+      },
+      "options": [
+        {
+          "id": "claim-patrol",
+          "text": "领取奖励",
+          "condition": {
+            "type": "always"
+          },
+          "next": "patrol",
+          "action": {
+            "type": "claim",
+            "quest": "sample.traveler-patrol.v1"
+          }
+        },
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "patrol-page"
+        }
+      ]
+    },
+    {
+      "id": "patrol-2",
+      "text": "路途见闻 已完成，谢谢你的帮助。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.traveler-patrol.v1",
+        "count": 2
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "patrol-page"
+        }
+      ]
+    },
+    {
+      "id": "followup-0",
+      "text": "是否接取 旅人的谢意？",
+      "condition": {
+        "type": "all",
+        "conditions": [
+          {
+            "type": "questStage",
+            "target": "sample.traveler-followup.v1",
+            "count": 0
+          },
+          {
+            "type": "questCompleted",
+            "target": "prototype-traveler.supplies.v1"
+          }
+        ]
+      },
+      "options": [
+        {
+          "id": "accept-followup",
+          "text": "接取",
+          "condition": {
+            "type": "always"
+          },
+          "next": "followup",
+          "action": {
+            "type": "accept",
+            "quest": "sample.traveler-followup.v1"
+          }
+        },
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "followup-page"
+        }
+      ]
+    },
+    {
+      "id": "followup-1",
+      "text": "旅人的谢意 正在进行，请查看任务 HUD。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.traveler-followup.v1",
+        "count": 1
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "followup-page"
+        }
+      ]
+    },
+    {
+      "id": "followup-3",
+      "text": "旅人的谢意 已可结算。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.traveler-followup.v1",
+        "count": 3
+      },
+      "options": [
+        {
+          "id": "claim-followup",
+          "text": "领取奖励",
+          "condition": {
+            "type": "always"
+          },
+          "next": "followup",
+          "action": {
+            "type": "claim",
+            "quest": "sample.traveler-followup.v1"
+          }
+        },
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "followup-page"
+        }
+      ]
+    },
+    {
+      "id": "followup-2",
+      "text": "旅人的谢意 已完成，谢谢你的帮助。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.traveler-followup.v1",
+        "count": 2
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "followup-page"
+        }
+      ]
+    },
+    {
+      "id": "followup-locked",
+      "text": "旅人的谢意尚未解锁：先完成旅人补给并领取奖励。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "back",
+          "text": "返回目录",
+          "condition": {
+            "type": "always"
+          },
+          "next": "followup-page"
+        }
+      ]
+    }
+  ],
+  "routes": {
+    "supplies": [
+      "supplies-0",
+      "supplies-1",
+      "supplies-3",
+      "supplies-2"
+    ],
+    "patrol": [
+      "patrol-0",
+      "patrol-1",
+      "patrol-3",
+      "patrol-2"
+    ],
+    "followup": [
+      "followup-0",
+      "followup-1",
+      "followup-3",
+      "followup-2",
+      "followup-locked"
+    ]
+  }
+}

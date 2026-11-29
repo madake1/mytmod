@@ -1,0 +1,8 @@
+{
+  "$schema": "../../schemas/npc.schema.json",
+  "id": "prototype-traveler",
+  "npc": "madake1/PrototypeTraveler",
+  "anchor": "traveler-anchor",
+  "dialogue": "traveler-chat",
+  "name": "测试旅人"
+}

@@ -1,4 +1,5 @@
 using System.IO;
+using madake1.Common.Quests;
 using Terraria;
 using Terraria.ModLoader;
 using madake1.Common.Gacha;
@@ -20,6 +21,15 @@ namespace madake1.Common.Networking
 
                 switch (type)
                 {
+                    case MyMessageType.ShopBuy:
+                    case MyMessageType.ShopState:
+                        madake1.Common.Shops.ShopPackets.Handle(type,reader,whoAmI);
+                        break;
+                    case MyMessageType.QuestHello:
+                    case MyMessageType.QuestAction:
+                    case MyMessageType.QuestState:
+                        QuestPackets.Handle(type, reader, whoAmI);
+                        break;
                     case MyMessageType.AdventureState:
                     case MyMessageType.AdventureAction:
                     case MyMessageType.AdventureNotice:

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schemas/shop.schema.json",
+  "id": "quartermaster-supplies",
+  "currency": "coins",
+  "unlock": {
+    "type": "questCompleted",
+    "target": "sample.quartermaster-stock.v1"
+  },
+  "products": [
+    {
+      "item": "Terraria/LesserHealingPotion",
+      "price": 100
+    },
+    {
+      "item": "Terraria/Torch",
+      "price": 25
+    }
+  ]
+}

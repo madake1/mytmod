@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "scope": "personal",
+  "prerequisites": {
+    "type": "always"
+  },
+  "objectiveMode": "all",
+  "dialogues": [
+    "traveler-chat"
+  ],
+  "$schema": "../../../schemas/quest.schema.json",
+  "id": "prototype-traveler.supplies.v1",
+  "name": "旅人的补给",
+  "description": "为旅人分批收集凝胶。",
+  "triggers": {
+    "autoAccept": false,
+    "condition": {
+      "type": "npcInteraction",
+      "target": "prototype-traveler"
+    }
+  },
+  "objectives": [
+    {
+      "id": "gel",
+      "type": "delivery",
+      "target": "Terraria/Gel",
+      "count": 10,
+      "delivery": {
+        "type": "npcInteraction",
+        "target": "prototype-traveler"
+      }
+    }
+  ],
+  "completion": {
+    "autoClaim": false,
+    "condition": {
+      "type": "npcInteraction",
+      "target": "prototype-traveler"
+    }
+  },
+  "rewards": [
+    {
+      "item": "Terraria/LesserHealingPotion",
+      "count": 3
+    }
+  ]
+}

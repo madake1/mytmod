@@ -1,0 +1,4 @@
+displayName = Quest runtime verification probe
+author = test harness
+version = 0.1
+modReferences = madake1

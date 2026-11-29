@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using madake1.Common.WorldRules;
+using madake1.Common.Quests;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -14,6 +15,7 @@ public sealed class AdventurePlayer : ModPlayer
     {
         public readonly HashSet<string> crystals = new();
         public readonly Dictionary<string, int> quests = new();
+        public readonly Dictionary<string, int> questCounts = new();
     }
 
     private readonly Dictionary<string, WorldProgress> worlds = new();
@@ -37,7 +39,7 @@ public sealed class AdventurePlayer : ModPlayer
 
     private void PruneMissingCrystals()
         => Current?.crystals.RemoveWhere(id => !CrystalWorldSystem.TryGetStation(id, out _));
-    // 0 = unavailable, 1 = accepted, 2 = completed and reward claimed.
+    // Legacy stages: 0 = not accepted, 1 = active, 2 = claimed. New stage 3 = ready.
     public int QuestStage(string id) => Current?.quests.GetValueOrDefault(id) ?? 0;
     public void SetQuestStage(string id, int stage)
     {
@@ -51,7 +53,7 @@ public sealed class AdventurePlayer : ModPlayer
         {
             ["scope"] = pair.Key,
             ["crystals"] = pair.Value.crystals.ToList(),
-            ["quests"] = pair.Value.quests.Select(q => new TagCompound { ["id"] = q.Key, ["stage"] = q.Value }).ToList()
+            ["quests"] = pair.Value.quests.Select(q => new TagCompound { ["id"] = q.Key, ["stage"] = q.Value, ["count"] = pair.Value.questCounts.GetValueOrDefault(q.Key) }).ToList()
         }).ToList();
     }
 
@@ -69,28 +71,40 @@ public sealed class AdventurePlayer : ModPlayer
             foreach (string id in entry.GetList<string>("crystals"))
                 progress.crystals.Add(id);
             foreach (var quest in entry.GetList<TagCompound>("quests"))
-                progress.quests[quest.GetString("id")] = quest.GetInt("stage");
+            {
+                string id = quest.GetString("id");
+                progress.quests[id] = quest.GetInt("stage");
+                progress.questCounts[id] = quest.GetInt("count");
+            }
             worlds[scope] = progress;
         }
     }
 
     public override void OnEnterWorld()
     {
+        foreach (var world in worlds)
+            foreach (var quest in world.Value.quests)
+                Player.GetModPlayer<QuestPlayer>().ImportLegacy(world.Key,quest.Key,quest.Value,world.Value.questCounts.GetValueOrDefault(quest.Key));
         if (!AdventureWorldSystem.IsAdventureWorld) return;
         if (Main.netMode == NetmodeID.SinglePlayer)
             PruneMissingCrystals();
         else if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
             AdventurePackets.SendPlayerState(Player);
+
+        }
     }
 
     internal IEnumerable<string> CurrentCrystals => Current?.crystals ?? Enumerable.Empty<string>();
-    internal IEnumerable<KeyValuePair<string, int>> CurrentQuests => Current?.quests ?? Enumerable.Empty<KeyValuePair<string, int>>();
+    internal IEnumerable<KeyValuePair<string, int>> CurrentQuests => Current?.quests.Where(q => !madake1.Common.Data.AdventureCatalog.Quests.ContainsKey(q.Key))
+        ?? Enumerable.Empty<KeyValuePair<string, int>>();
 
     internal void ReplaceCurrent(IEnumerable<string> crystals, IEnumerable<KeyValuePair<string, int>> quests)
     {
         var current = Current;
         if (current == null)
             return;
+
         current.crystals.Clear();
         current.quests.Clear();
         foreach (string id in crystals)
@@ -98,8 +112,9 @@ public sealed class AdventurePlayer : ModPlayer
                 && (Main.netMode != NetmodeID.Server || CrystalWorldSystem.TryGetStation(id, out _)))
                 current.crystals.Add(id);
         foreach (var quest in quests)
-            if (!string.IsNullOrWhiteSpace(quest.Key) && quest.Key.Length <= 80
+            if (!madake1.Common.Data.AdventureCatalog.Quests.ContainsKey(quest.Key) && !string.IsNullOrWhiteSpace(quest.Key) && quest.Key.Length <= 80
                 && quest.Value >= 0 && quest.Value <= 2)
                 current.quests[quest.Key] = quest.Value;
+        // Runtime quests live in QuestPlayer and cannot be overwritten by this legacy channel.
     }
 }

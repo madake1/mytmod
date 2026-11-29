@@ -1,0 +1,6 @@
+# Build output and machine-local tModLoader paths
+**/bin/
+**/obj/
+/Build.Local.props
+/Build.Local.targets
+/.vs/

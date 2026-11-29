@@ -12,4 +12,7 @@
     <AssemblyName>madake1</AssemblyName>
     <RootNamespace>madake1</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+  </ItemGroup>
 </Project>

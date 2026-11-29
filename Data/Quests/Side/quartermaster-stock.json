@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../schemas/quest.schema.json",
+  "version": 1,
+  "id": "sample.quartermaster-stock.v1",
+  "name": "补给站备货",
+  "description": "完成拜访后替补给员交付木材，解锁补给站商店。",
+  "scope": "personal",
+  "prerequisites": {
+    "type": "questCompleted",
+    "target": "sample.region-tour.v1"
+  },
+  "triggers": {
+    "autoAccept": false,
+    "condition": {
+      "type": "npcInteraction",
+      "target": "test-quartermaster"
+    }
+  },
+  "objectiveMode": "all",
+  "objectives": [
+    {
+      "id": "wood",
+      "type": "delivery",
+      "target": "Terraria/Wood",
+      "count": 5,
+      "delivery": {
+        "type": "npcInteraction",
+        "target": "test-quartermaster"
+      }
+    }
+  ],
+  "completion": {
+    "autoClaim": false,
+    "condition": {
+      "type": "npcInteraction",
+      "target": "test-quartermaster"
+    }
+  },
+  "rewards": [
+    {
+      "item": "Terraria/LesserHealingPotion",
+      "count": 1
+    }
+  ]
+}

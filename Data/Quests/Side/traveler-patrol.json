@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../schemas/quest.schema.json",
+  "version": 1,
+  "id": "sample.traveler-patrol.v1",
+  "name": "路途见闻",
+  "description": "接取后向补给员打听道路，再回来告诉旅人。",
+  "scope": "personal",
+  "prerequisites": {
+    "type": "always"
+  },
+  "triggers": {
+    "autoAccept": false,
+    "condition": {
+      "type": "npcInteraction",
+      "target": "prototype-traveler"
+    }
+  },
+  "objectiveMode": "all",
+  "objectives": [
+    {
+      "id": "visit",
+      "type": "npcInteraction",
+      "target": "test-quartermaster",
+      "count": 1
+    }
+  ],
+  "completion": {
+    "autoClaim": false,
+    "condition": {
+      "type": "npcInteraction",
+      "target": "prototype-traveler"
+    }
+  },
+  "rewards": [
+    {
+      "item": "Terraria/LesserHealingPotion",
+      "count": 1
+    }
+  ]
+}

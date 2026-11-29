@@ -8,6 +8,11 @@ namespace madake1.Common.Networking
         GoldDrop = 2,
         AdventureState = 3,
         AdventureAction = 4,
-        AdventureNotice = 5
+        AdventureNotice = 5,
+        QuestHello = 6,
+        QuestAction = 7,
+        QuestState = 8,
+        ShopBuy = 9,
+        ShopState = 10
     }
 }

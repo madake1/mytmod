@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schemas/region.schema.json",
+  "id": "traveler-anchor",
+  "kind": "anchor",
+  "map": "madake-adventure",
+  "units": "tiles",
+  "x": 4207,
+  "y": 451
+}
