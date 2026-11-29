@@ -74,5 +74,3 @@ static class PersistenceChecks
         Console.WriteLine($"PASS: {checks} real TagIO/persistence assertions");
     }
 }
-
-
