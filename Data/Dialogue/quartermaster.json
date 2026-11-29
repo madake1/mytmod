@@ -1,0 +1,84 @@
+{
+  "$schema": "../../schemas/dialogue.schema.json",
+  "id": "quartermaster-chat",
+  "character": "test-quartermaster",
+  "start": "tour",
+  "nodes": [
+    {
+      "id": "tour",
+      "text": "欢迎来访，领取 {rewards:sample.region-tour.v1}。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.region-tour.v1",
+        "count": 3
+      },
+      "options": [
+        {
+          "id": "claim-tour",
+          "text": "领取拜访奖励",
+          "condition": {
+            "type": "always"
+          },
+          "action": {
+            "type": "claim",
+            "quest": "sample.region-tour.v1"
+          }
+        },
+        {
+          "id": "smalltalk",
+          "text": "聊聊天",
+          "condition": {
+            "type": "always"
+          },
+          "next": "smalltalk"
+        }
+      ]
+    },
+    {
+      "id": "equipment-ready",
+      "text": "战斗准备完成，保持手持木剑领取 {rewards:sample.after-supplies.v1}。",
+      "condition": {
+        "type": "questStage",
+        "target": "sample.after-supplies.v1",
+        "count": 3
+      },
+      "options": [
+        {
+          "id": "claim-equipment",
+          "text": "领取准备奖励",
+          "condition": {
+            "type": "always"
+          },
+          "action": {
+            "type": "claim",
+            "quest": "sample.after-supplies.v1"
+          }
+        },
+        {
+          "id": "smalltalk",
+          "text": "聊聊天",
+          "condition": {
+            "type": "always"
+          },
+          "next": "smalltalk"
+        }
+      ]
+    },
+    {
+      "id": "smalltalk",
+      "text": "补给要准备好。完成拜访后，手持木剑并装备木盔甲，可以自动接取战斗准备任务；和旅人结束一次闲聊或击杀蓝史莱姆，再来找我。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "finish",
+          "text": "结束闲聊",
+          "condition": {
+            "type": "always"
+          }
+        }
+      ]
+    }
+  ]
+}

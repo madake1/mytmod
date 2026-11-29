@@ -1,13 +1,18 @@
 {
-  "$schema": "../../../schemas/quest.schema.json",
   "version": 1,
-  "id": "sample.after-supplies.v1",
-  "name": "战斗准备（离线定义示例）",
-  "description": "完成补给后，手持木剑并装备木盔甲时可接取，接取后击杀一只史莱姆。",
   "scope": "personal",
-  "prerequisites": [
-    "prototype-traveler.supplies.v1"
+  "prerequisites": {
+    "type": "questCompleted",
+    "target": "sample.region-tour.v1"
+  },
+  "objectiveMode": "any",
+  "dialogues": [
+    "traveler-chat",
+    "quartermaster-chat"
   ],
+  "id": "sample.after-supplies.v1",
+  "name": "战斗准备",
+  "description": "完成拜访，手持木剑并穿上木盔甲，和旅人谈谈，再到补给员处结算。",
   "triggers": {
     "autoAccept": true,
     "condition": {
@@ -38,6 +43,12 @@
   },
   "objectives": [
     {
+      "id": "conversation",
+      "type": "dialogueCompleted",
+      "target": "traveler-chat",
+      "count": 1
+    },
+    {
       "id": "slime",
       "type": "kill",
       "target": "Terraria/BlueSlime",
@@ -47,15 +58,24 @@
   "completion": {
     "autoClaim": false,
     "condition": {
-      "type": "held",
-      "target": "Terraria/WoodenSword",
-      "count": 1
+      "type": "all",
+      "conditions": [
+        {
+          "type": "npcInteraction",
+          "target": "test-quartermaster"
+        },
+        {
+          "type": "held",
+          "target": "Terraria/WoodenSword",
+          "count": 1
+        }
+      ]
     }
   },
   "rewards": [
     {
-      "item": "Terraria/LesserHealingPotion",
-      "count": 3
+      "item": "madake1/YuanShi",
+      "count": 5
     }
   ]
 }

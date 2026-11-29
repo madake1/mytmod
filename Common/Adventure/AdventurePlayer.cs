@@ -33,23 +33,6 @@ public sealed class AdventurePlayer : ModPlayer
         }
     }
 
-    internal bool QuestSessionInitialized { get; set; }
-    public override void Initialize() => QuestSessionInitialized = false;
-    public override void PlayerDisconnect() => QuestSessionInitialized = false;
-
-    internal QuestProgress TravelerProgress
-    {
-        get => QuestProgress.Restore(QuestStage(TravelerQuest.Id),
-            Current?.questCounts.GetValueOrDefault(TravelerQuest.Id) ?? 0, TravelerQuest.RequiredCount);
-        set
-        {
-            var current = Current;
-            if (current == null) return;
-            current.quests[TravelerQuest.Id] = (int)value.Stage;
-            current.questCounts[TravelerQuest.Id] = value.Delivered;
-        }
-    }
-
     public bool HasCrystal(string id) => Current?.crystals.Contains(id) == true;
     public bool UnlockCrystal(string id) => Current?.crystals.Add(id) == true;
     public bool RemoveCrystal(string id) => Current?.crystals.Remove(id) == true;
@@ -99,18 +82,21 @@ public sealed class AdventurePlayer : ModPlayer
 
     public override void OnEnterWorld()
     {
+        foreach (var world in worlds)
+            foreach (var quest in world.Value.quests)
+                Player.GetModPlayer<QuestPlayer>().ImportLegacy(world.Key,quest.Key,quest.Value,world.Value.questCounts.GetValueOrDefault(quest.Key));
         if (!AdventureWorldSystem.IsAdventureWorld) return;
         if (Main.netMode == NetmodeID.SinglePlayer)
             PruneMissingCrystals();
         else if (Main.netMode == NetmodeID.MultiplayerClient)
         {
             AdventurePackets.SendPlayerState(Player);
-            QuestPackets.SendHello(Player);
+
         }
     }
 
     internal IEnumerable<string> CurrentCrystals => Current?.crystals ?? Enumerable.Empty<string>();
-    internal IEnumerable<KeyValuePair<string, int>> CurrentQuests => Current?.quests.Where(q => q.Key != TravelerQuest.Id)
+    internal IEnumerable<KeyValuePair<string, int>> CurrentQuests => Current?.quests.Where(q => !madake1.Common.Data.AdventureCatalog.Quests.ContainsKey(q.Key))
         ?? Enumerable.Empty<KeyValuePair<string, int>>();
 
     internal void ReplaceCurrent(IEnumerable<string> crystals, IEnumerable<KeyValuePair<string, int>> quests)
@@ -118,7 +104,7 @@ public sealed class AdventurePlayer : ModPlayer
         var current = Current;
         if (current == null)
             return;
-        var traveler = TravelerProgress;
+
         current.crystals.Clear();
         current.quests.Clear();
         foreach (string id in crystals)
@@ -126,10 +112,9 @@ public sealed class AdventurePlayer : ModPlayer
                 && (Main.netMode != NetmodeID.Server || CrystalWorldSystem.TryGetStation(id, out _)))
                 current.crystals.Add(id);
         foreach (var quest in quests)
-            if (quest.Key != TravelerQuest.Id && !string.IsNullOrWhiteSpace(quest.Key) && quest.Key.Length <= 80
+            if (!madake1.Common.Data.AdventureCatalog.Quests.ContainsKey(quest.Key) && !string.IsNullOrWhiteSpace(quest.Key) && quest.Key.Length <= 80
                 && quest.Value >= 0 && quest.Value <= 2)
                 current.quests[quest.Key] = quest.Value;
-        // Legacy crystal/state uploads cannot overwrite the live quest session.
-        TravelerProgress = traveler;
+        // Runtime quests live in QuestPlayer and cannot be overwritten by this legacy channel.
     }
 }

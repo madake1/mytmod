@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schemas/region.schema.json",
+  "id": "quartermaster-area",
+  "kind": "region",
+  "map": "madake-adventure",
+  "units": "tiles",
+  "x": 4209,
+  "y": 440,
+  "width": 12,
+  "height": 20
+}

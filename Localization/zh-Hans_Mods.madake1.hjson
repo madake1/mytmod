@@ -99,24 +99,19 @@ NPCs: {
 			// Princess_LovesNPC: 我喜欢 {NPCName}。
 		}
 	}
-}
 
-Quests: {
-	Traveler: {
-		Unavailable: 我只在冒险地图中提供任务。
-		Offer: 能帮我收集 10 个凝胶吗？可以分批交付。我会给你 3 瓶弱效治疗药水。
-		Active: 你已经交付了 {0}/{1} 个凝胶。带齐剩下的再来找我吧。
-		Ready: 补给已经收齐！可以领取 3 瓶弱效治疗药水了。
-		Claimed: 谢谢你的补给，你已经领取过这次任务的奖励。
-		Accept: 接取任务
-		Deliver: 交付凝胶
-		Claim: 领取奖励
-		TooFar: 请在冒险地图中，存活并靠近旅人后操作。
-		NotInitialized: 任务数据尚未同步完成，请稍后再试。
-		MissingItems: 你的主背包中没有凝胶。
-		NoChange: 当前任务状态不允许执行此操作。
-		Accepted: 已接取任务。
-		Delivered: 已交付补给。
-		Rewarded: 已发放奖励。
+	TestQuartermaster: {
+		// DisplayName: Test Quartermaster
+
+		TownNPCMood: {
+			// Content: I am content.
+			// NoHome: I hate not having a home.
+			// FarFromHome: I am too far from home.
+			// LoveSpace: I love having so much space.
+			// DislikeCrowded: I dislike how crowded I am.
+			// HateCrowded: I hate how crowded I am.
+			// LikeNPC_Princess: I like {NPCName}.
+			// Princess_LovesNPC: I like {NPCName}.
+		}
 	}
 }

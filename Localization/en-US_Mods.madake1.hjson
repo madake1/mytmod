@@ -99,24 +99,19 @@ NPCs: {
 			Princess_LovesNPC: 我喜欢 {NPCName}。
 		}
 	}
-}
 
-Quests: {
-	Traveler: {
-		Unavailable: I only offer adventure quests on the adventure map.
-		Offer: Could you bring me 10 Gel? You can deliver it in batches. I will give you 3 Lesser Healing Potions.
-		Active: You have delivered {0}/{1} Gel. Bring the rest when you can.
-		Ready: All supplies delivered! Your 3 Lesser Healing Potions are ready.
-		Claimed: Thank you for the supplies. You have already collected your reward.
-		Accept: Accept quest
-		Deliver: Deliver Gel
-		Claim: Claim reward
-		TooFar: Approach the traveler on the adventure map while alive.
-		NotInitialized: Your quest data has not finished synchronizing.
-		MissingItems: You have no Gel in your main inventory.
-		NoChange: That quest action is no longer available.
-		Accepted: Quest accepted.
-		Delivered: Supplies delivered.
-		Rewarded: Reward granted.
+	TestQuartermaster: {
+		DisplayName: Test Quartermaster
+
+		TownNPCMood: {
+			Content: I am content.
+			NoHome: I hate not having a home.
+			FarFromHome: I am too far from home.
+			LoveSpace: I love having so much space.
+			DislikeCrowded: I dislike how crowded I am.
+			HateCrowded: I hate how crowded I am.
+			LikeNPC_Princess: I like {NPCName}.
+			Princess_LovesNPC: I like {NPCName}.
+		}
 	}
 }

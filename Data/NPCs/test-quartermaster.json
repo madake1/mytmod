@@ -1,0 +1,8 @@
+{
+  "$schema": "../../schemas/npc.schema.json",
+  "id": "test-quartermaster",
+  "npc": "madake1/TestQuartermaster",
+  "anchor": "quartermaster-anchor",
+  "dialogue": "quartermaster-chat",
+  "name": "测试补给员"
+}

@@ -6,10 +6,11 @@ namespace madake1.Common.Quests.Definitions;
 
 // Pure domain types. The game adapter supplies authoritative predicates/events and performs side effects.
 internal sealed record Condition(string Type, string Target, int Count, IReadOnlyList<Condition> Children);
-internal sealed record Objective(string Id, string Type, string Target, int Count);
+internal enum QuestStage : byte { NotAccepted = 0, Active = 1, Claimed = 2, Ready = 3 }
+internal sealed record Objective(string Id, string Type, string Target, int Count, Condition Delivery);
 internal sealed record Reward(string Item, int Count);
 internal sealed record QuestDefinition(string Id, string Name, string Description, string Scope,
-    IReadOnlyList<string> Prerequisites, Condition Trigger, IReadOnlyList<Objective> Objectives,
+    Condition Prerequisites, Condition Trigger, IReadOnlyList<Objective> Objectives, string ObjectiveMode,
     Condition Completion, bool AutoAccept, bool AutoClaim, IReadOnlyList<Reward> Rewards,
     IReadOnlyList<string> Dialogues);
 internal sealed record QuestEvent(long Sequence, string Type, string Target, int Count = 1);
@@ -17,7 +18,7 @@ internal sealed record QuestEvent(long Sequence, string Type, string Target, int
 internal static class Conditions
 {
     internal static readonly HashSet<string> Predicates = new(StringComparer.Ordinal)
-        { "always", "questCompleted", "bossDefeated", "inventory", "held", "equipped", "region" };
+        { "always", "questStage", "questCompleted", "bossDefeated", "inventory", "held", "equipped", "region" };
     internal static readonly HashSet<string> Events = new(StringComparer.Ordinal)
         { "npcInteraction", "regionEntered", "kill", "dialogueCompleted" };
 
@@ -46,13 +47,12 @@ internal sealed class ObjectiveProgress
     {
         Stage = stage is >= 0 and <= 3 ? (QuestStage)stage : QuestStage.NotAccepted;
         foreach (var objective in definition.Objectives)
-            Counts[objective.Id] = Stage is QuestStage.Ready or QuestStage.Claimed ? objective.Count
-                : Stage == QuestStage.Active ? Math.Clamp(counts?.GetValueOrDefault(objective.Id) ?? 0, 0, objective.Count) : 0;
+            Counts[objective.Id] = Stage != QuestStage.NotAccepted ? Math.Clamp(counts?.GetValueOrDefault(objective.Id) ?? 0, 0, objective.Count) : 0;
         Refresh(definition);
     }
 
     internal bool Available(QuestDefinition definition, Func<string, string, int, bool> predicate)
-        => Stage == QuestStage.NotAccepted && definition.Prerequisites.All(id => predicate("questCompleted", id, 1));
+        => Stage == QuestStage.NotAccepted && Conditions.Evaluate(definition.Prerequisites, predicate);
 
     internal bool Accept(QuestDefinition definition, Func<string, string, int, bool> predicate, QuestEvent trigger = null)
     {
@@ -93,17 +93,19 @@ internal sealed class ObjectiveProgress
         return amount;
     }
 
-    internal bool Claim(QuestDefinition definition, Func<string, string, int, bool> predicate)
+    internal bool Claim(QuestDefinition definition, Func<string, string, int, bool> predicate, QuestEvent current = null)
     {
         // Ready locks historical objective progress, but completion predicates must still hold NOW.
-        if (Stage != QuestStage.Ready || !Conditions.Evaluate(definition.Completion, predicate)) return false;
+        if (Stage != QuestStage.Ready || !Conditions.Evaluate(definition.Completion, predicate, current)) return false;
         Stage = QuestStage.Claimed;
         return true;
     }
 
     private void Refresh(QuestDefinition definition)
     {
-        if (Stage == QuestStage.Active && definition.Objectives.All(o => Counts[o.Id] >= o.Count))
+        if (Stage == QuestStage.Active && (definition.Objectives.Count == 0 || (definition.ObjectiveMode == "all"
+                ? definition.Objectives.All(o => Counts[o.Id] >= o.Count)
+                : definition.Objectives.Any(o => Counts[o.Id] >= o.Count))))
             Stage = QuestStage.Ready;
     }
 }

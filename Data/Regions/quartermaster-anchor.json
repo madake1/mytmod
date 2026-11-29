@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schemas/region.schema.json",
+  "id": "quartermaster-anchor",
+  "kind": "anchor",
+  "map": "madake-adventure",
+  "units": "tiles",
+  "x": 4213,
+  "y": 451
+}

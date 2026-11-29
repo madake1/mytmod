@@ -38,10 +38,13 @@
 
 JSON 在加载阶段应最终校验物品存在、数量合法、蓝池非空、坐标/半径合法、机器 ID 唯一。当前加载器尚未达到该要求，详见开发计划。
 
-## 个人任务
+## 任务运行时模块（PR #2）
 
-任务按定义、纯状态转换、对话、服务、协议分离在 Common/Quests；NPC 仅转发对话和点击，AdventurePlayer 保存地图副本内的阶段和交付计数。新任务不使用旧 AdventureState 上传作为实时权威来源。详见 [个人任务](QUESTS.md) 的存档兼容、联机信任边界和验收记录。
+- `Common/Data/AdventureCatalog`：目录加载、真实资源解析、引用校验及原子发布，不执行游戏任务或 NPC AI。
+- `Common/Quests/Definitions`：纯条件/事件与通用阶段、稳定 objective ID 计数；不依赖 Terraria。
+- `QuestRuntime`：服务端上下文、自动策略、入口条件、实际物品消耗和奖励；`QuestPlayer`：按角色/地图副本存档与会话；`QuestPackets`：v2 通用 ID/目录哈希同步及对话选择转发。
+- `Common/Dialogue`：独立 JSON 节点/选项和单步导航；只调用 Quests 受控动作，不直接写任务或发奖。
+- `Common/NpcBehavior`：真实角色注册、唯一生成、固定锚点和通用 NPC 外观/交互适配。任务服务不引用 PrototypeTraveler 或控制 AI。
+- `Common/Regions`：tile 单位半开区域、底部中心锚点和服务器外→内检测；不保存任务状态。
 
-### 数据定义边界（通用化第一小阶段）
-
-`Common/Quests/Definitions` 只处理 JSON、引用、条件求值和纯状态转换，不依赖 Terraria、NPC 类型、背包或网络。`Conditions` 区分谓词和本次离散事件；`ObjectiveProgress` 只记接取后的持久目标计数。游戏适配器负责提供可信上下文、执行物品动作和调度显式自动策略；它尚未替换现有旅人服务。对话、NPC 行为和区域模块将单独接入，详见 [JSON 编写指南](QUEST_JSON_GUIDE.md)。
+旧 `TravelerQuest`、专属 `QuestProgress/QuestService/QuestDialogue` 和生成器已删除，新 JSON 框架是唯一执行路径。AdventurePlayer 保留水晶及旧任务兼容读取；旧 AdventureState 不写新 QuestPlayer。完整格式与时序见 [JSON 指南](QUEST_JSON_GUIDE.md)，实际验收矩阵见 [任务验证](QUESTS.md)。

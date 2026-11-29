@@ -1,74 +1,99 @@
-# JSON 任务编写指南：定义层 v1（第一小阶段）
+# JSON 任务与对话编写指南（运行时 v1）
 
-> 当前交付范围：通用定义、严格加载器、纯状态机、Schema 和离线配置测试。`Data/Quests` 的 JSON 会随模组打包，但**尚未用于游戏任务调度**。现有旅人仍使用旧的旅人闭环。不能据此声称已实现“只编辑 JSON 即可在游戏里新增任务”。
+所有 `Data/Quests/**/*.json`、`Data/Dialogue/**/*.json`、`Data/NPCs/**/*.json` 和 `Data/Regions/**/*.json` 随模组打包；在 `PostSetupContent` 整体解析并验证，失败会中止模组加载并报告文件和 JSON 字段位置，不运行半个目录。修改后必须重新构建并重载游戏，不支持热更新。
 
-产品确认来源：Issue #1 的 2026-11-29 补充任务。本阶段不进入共享主线、剧情 Boss 或攻略活动。
+JSON Schema 在 `schemas/`；任务文件引用 `quest.schema.json`，其他三个目录分别引用 dialogue/npc/region schema。Schema 校验结构，C# 加载器另核对真实游戏资源、重复 ID、所有跨目录引用、前置循环及互不相容的事件组合。不存在的 vanilla/mod 物品或 NPC 资源会报错，不能映射成类型 0。最多 256 个任务、总计 256 个目标以限制网络包大小，每个列表至多 128 项。
 
-## 文件与编辑
+## 仅改 JSON 的实际例子
 
-每文件一个任务，可放 `Data/Quests/Main`、`Side`、`Romance` 等子目录；这些目录只组织文件，不隐含归属。全目录 ID 唯一，必须显式 `scope: "personal"`。`world` 保留但加载器会拒绝，不能擅自解释共享事件归属或奖励参与策略。
+`traveler-supplies.json` 是游戏正在使用的旅人任务。保持 ID `prototype-traveler.supplies.v1` 和目标 ID `gel`；将 objectives[0].count 从 10 改为 20、rewards[0].item 改为 `madake1/YuanShi`，重新打包后就是 20 凝胶兑换 3 原石，不需要改服务、玩家字段、对话或协议。对话文本的 required/count/rewards 占位符会读取同一份定义。
 
-可复制 `Data/Quests/Side/traveler-supplies.json`。同目录 `after-supplies.json` 用前置、手持木剑、三件装备组合和接取后击杀展示第二个定义，无任务专属 C# 字段或包格式。**这不是第二 NPC/区域自动接取/对话组合的游玩验收示例**，这些适配仍待实现。
+本轮已用上述 JSON 变体在真实 tModLoader 隔离世界内运行测试：通过 JSON 对话动作接取，实际背包分批扣除共 20 个凝胶，实际生成 `madake1/YuanShi ×3`，并验证重复领奖不再次生成物品。测试完成已恢复正式配置 10 凝胶、3 瓶弱效治疗药水。此验证是引擎内自动集成测试，**不等于图形客户端鼠标操作或双客户端实测通过**。
 
-任务 JSON 的 `$schema` 指向 `schemas/quest.schema.json`，VS Code 可据此提供结构提示；运行时语义校验仍由 `QuestDefinitionLoader` 负责。修改配置后需要重建并重载模组，不承诺热更新。当前阶段的自动测试直接读源码 JSON；游戏内尚未注册目录加载。
+新增任务可复制现有 JSON，改稳定 ID、条件、目标、入口及奖励。使用已有类型时不改 C#、网络或玩家专属字段。新增角色外观仍需一个 `ConfiguredCharacterNpc` 类型和素材；新增此类角色不是“只增加任务 JSON”的范围。
 
-## 字段
+## 任务字段
 
-| 字段 | 语义 |
+| 字段 | 含义 |
 | --- | --- |
-| version | 必须为 1，配置格式版本，非模组版本或网络版本 |
-| id | 稳定存档键，1～80 个小写字母、数字、点、下划线或连字符，首字符字母/数字；发布后不要随意改名 |
-| name / description | 非空显示文本，最多 2048 字符；当前定义层保留原文 |
-| scope | 当前仅 personal |
-| prerequisites | 已领取任务 ID 列表，全部满足才 Available；Locked/Available 派生，不额外存档 |
-| triggers | autoAccept 必须显式布尔值；condition 为接取时检查的条件树 |
-| objectives | 持久计数数组，id 是任务内稳定 objective ID；空数组合法，接取即 Ready |
-| completion | autoClaim 必须显式布尔值；condition 每次结算重新检查，仅允许谓词树 |
-| rewards | item/count 数组；物品发放属于服务端受控动作，不是条件查询 |
-| dialogues | 可选对话 ID 列表，仅引用，不在加载或求值时执行对话 |
+| version | 配置格式 1，与网络版本分开 |
+| id/name/description | 稳定 ID、显示名、描述；ID 限小写字母数字及 `._-`，1～80 字符 |
+| scope | 必须 personal；world 尚未实现，加载器明确拒绝 |
+| prerequisites | 纯谓词 all/any 树；Locked/Available 按当前前置派生，不写新阶段 |
+| triggers | autoAccept（显式布尔）及 condition；手动接取同样必须通过此条件 |
+| objectiveMode | all 或 any；空目标在两种模式下均于接取后立即 Ready |
+| objectives | 每项 id/type/target/count；delivery 另必填 delivery 入口条件 |
+| completion | autoClaim（显式布尔）及 condition，可组合可信事件和实时谓词 |
+| rewards | item/count 数组；正整数，不能超过该物品 maxStack，多个栈请拆条目 |
+| dialogues | 可选对话 ID 引用，只做引用校验，不自动打开或递归执行对话 |
 
-数组最多 128 项；数量 1～9999，必须是整数；额外字段、重复 JSON 属性、重复任务/objective ID 均报错。Schema 校验结构；全局重复 ID、物品/NPC/区域/对话引用和任务依赖循环由加载器校验。加载失败整体拒绝，不发布部分目录。诊断包含文件路径和 `$` 字段路径；JSON 语法错误另含行号和字节位置。跨任务引用和循环诊断定位到相应 `$.prerequisites[i]` 或条件树中的 `.target` 字段。
+阶段数值仍为 0 未接取、1 Active、3 Ready、2 Claimed。all 持久化各目标计数；any 第一条达标后 Ready 锁定当时所有实际计数，其他分支不伪造为达标。Ready/Claimed 读档保留原各目标值，仅截断到合法上限，不补全未走分支。
 
-`DefinitionReferences` 由后续游戏目录注册适配器提供已解析资源 ID 集合；本阶段测试提供目录集合。加载器不会把未知物品静默映射为空物品。物品/NPC 资源键示例为 `Terraria/Gel`、`Terraria/BlueSlime`；角色键如 `prototype-traveler`。目前未实现游戏资源解析，不承诺任意类型名直接可用。
+`delivery` 示例：
 
-## 条件、事件和计数必须区分
+```json
+{"id":"gel","type":"delivery","target":"Terraria/Gel","count":10,
+ "delivery":{"type":"npcInteraction","target":"prototype-traveler"}}
+```
 
-条件树写作 `{"type":"all","conditions":[...]}` 或 `any`。禁止空组合，要无条件请显式 `{"type":"always"}`。组合不做历史记忆，也不执行动作。
+该入口只允许服务端已验证的旅人交互上下文；不能在任意地点或另一个 NPC 处交付。completion 同样显式要求旅人交互；对话里的 deliver/claim 动作没有越权通道。发布 NPC 与交付/结算 NPC 可以不同，由各自条件配置。
 
-实时/历史谓词：
+## 谓词与事件
 
-- inventory、held、equipped：target 为物品键，count 必填。只查询当前持有/手持/装备；套装使用 `all` 加多个 equipped 条件。背包范围、功能/外观装备范围将在游戏适配时明确，不在纯定义层假设。
-- region：target 为区域 ID，查询当前是否在区域。
-- questCompleted：target 为已领取任务 ID。
-- bossDefeated：当前仅支持 `target: "eyeOfCthulhu"`，是世界已击败的历史谓词，不等价于接取后击杀目标。
+谓词（prerequisites、对话条件只允许这些）：
 
-离散事件：npcInteraction、regionEntered、kill、dialogueCompleted。target 分别为角色、区域、NPC 资源或对话 ID；kill 的 count 必填，其他事件在条件树中不带 count。只允许出现在 triggers；completion 中禁止事件。它们只在可信 hook 分发的本次事件上下文中成立，不是每帧布尔值。`all` 的两个不同事件不能跨时间拼接；需要记忆时使用 objectives，而不是把先后事件塞进 all。`any` 中任意谓词已满足可以成立，即使没有事件。
+- always：无条件，替代被禁止的空 all/any。
+- questCompleted：target 为已领取任务 ID；questStage：target 为任务 ID，count 取 0/1/2/3，用于对话筛选。
+- bossDefeated：target 为 `eyeOfCthulhu`，查询世界历史击败标记，不等价于接取后的击杀事件。
+- inventory：当前主背包/快捷栏 0～57 槽的物品数量。
+- held：当前选中手持物品数量。
+- equipped：功能装备 armor[0..9]（含头/身/腿及功能饰品，不含外观槽）；套装写多个 equipped 的 all。
+- region：玩家中心当前是否在配置区域。
 
-持久 objectives 类型为 delivery 或上述事件类型，每个必须有 id/type/target/count。所有 objective 计数达标后 Ready；需要“当前仍手持/装备”的约束放 completion。delivery 只能由服务端扣物品动作调用，不能将查询背包等同于交付。目标计数按任务 ID + objective ID 建模，不新增每个任务专属字段。
+物品谓词 target 采用 `Terraria/Gel` 或 `madake1/YuanShi` 一类 `Mod/Name` 资源 ID，count 必填；不隐式扣物品、不永久记忆持有/装备。
 
-事件调度契约：
+离散事件（triggers/completion 可用，objectives 可持久记录）：
 
-1. 服务器产生当前连接内严格递增的 sequence，客户端不得提交 sequence/目标完成；事件 count 必须正数。
-2. 未接取任务的旧击杀/交互不计入目标。
-3. Accept 检查 prerequisites + triggers，先接取并锁住该事件序号；同一事件不会再计入刚接取任务的 objective。
-4. Active 的后续事件累计目标；相同或更旧序号忽略，溢出计数截断至目标上限。
-5. 目标完成后锁定 Ready，不因离开区域、放下物品回退；Claim 每次重新检查 completion，成功后为 Claimed。
-6. autoAccept/autoClaim 是显式调度策略，不由纯状态机私自执行。后续调度器应在入图/读档后检查一次已满足的自动谓词接取，并只对未接取且满足前置的任务尝试接取；持续满足也不得重复重置进度。事件触发不得把读档时“已在区域内”伪装为外→内进入事件。
+- npcInteraction：稳定角色 ID；服务端验证真实实例类型、角色、玩家存活及 160 像素距离。
+- regionEntered：区域 ID；服务端每 15 tick 比较外→内，入图位置只建立基线，不伪造进入。狭窄区域高速穿越可能在采样间隔内漏掉，不用于精确碰撞触发。
+- kill：怪物资源 ID，独立于角色注册表；GlobalNPC.OnKill 在服务端对 playerInteraction 标记的存活玩家计数（参与伤害），不自动算历史击杀；目标中支持按怪物累计。
+- dialogueCompleted：对话 ID；通过一个有效选项且无 next 时产生。只打开聊天或切换节点不算完成。
 
-本阶段 sequence 去重只覆盖当前运行实例；重连/读档时由后续适配器重建可信序列，不把客户端历史当实时目标事件。结算发奖/扣物品必须在游戏服务端适配器中作为受控操作处理；纯状态机没有背包、网络和 AI 副作用。
+all/any 不记忆历史事件。一次分发只含一种事件及一个 target；`all` 强制两种不同事件同时成立会被诊断拒绝，要先后事件请写持久 objectives。组合 any 可以在一个谓词成立时为真；不要误以为所有分支必须有事件。
 
-## 存档与兼容
+调度顺序：
 
-通用状态保留 `0=未接取、1=Active、2=Claimed、3=Ready`；`ObjectiveProgress` 接收稳定 objective ID 字典并做数量规范化。Ready/Claimed 的目标计数锁至定义上限，未接取记录丢弃旧计数；未知 objective 字段不导入当前定义。
+1. 可信 hook/空间验证创建本连接内递增序号；客户端不能上传目标事件或奖励。
+2. 自动接取先评估未接取任务的前置与 triggers；接取事件不计入新任务目标，同次分发也不自动领奖。
+3. 已接取任务累计本次事件的目标，达到 all/any 时 Ready；本次事件允许立即满足已存在任务的 autoClaim 结算条件。
+4. 手动交付只扣主背包，不自动领奖。手动领奖是下一次确认点击，会生成新的已验证 NPC 交互上下文。
+5. Ready 的历史目标不回退，结算每次重查实时条件。失败仍 Ready；NPC 结算可重新点击/打开，区域结算可离开再进入，实时 autoClaim 则在后续 tick 重试。
+6. 自动谓词在首次入图调度就检查已满足状态；只对未接取任务尝试，持续满足不重复重置。事件序号在当前运行实例去重；读档新序号不接受客户端历史目标事件。
 
-尚未改动 `AdventurePlayer` 的旅人存档：后续迁移会把旧 Delivered 映射到 `prototype-traveler.supplies.v1` 的 `gel` objective。**当前两个状态机并存，尚未完成这项迁移。** 既有本地角色存档信任限制继续有效，不能宣称防改档/回档刷奖。
+autoAccept/autoClaim 必须显式配置。仅有 completion 满足不会绕过 Ready；手动接取/交付/领奖必须有一个 JSON 对话白名单动作，或由显式自动策略调度，没有任意任务执行包。
 
-## 下一小阶段与未完成验收
+## 对话与角色
 
-- 游戏目录加载、资源解析、schema/目录哈希握手；通用任务 ID 网络和 AdventurePlayer objective 字典持久化，迁移旧 gel 计数。
-- 独立 `Dialogue` 的 JSON 节点、条件、选项、后续节点和动作白名单；普通闲聊不依赖任务，动作不递归执行双向引用。
-- `Regions` 的统一稳定区域/锚点定义，明确 tile/pixel 单位、半开边界、适用地图和外→内事件。
-- `NpcBehavior` 的角色注册、唯一实体与生成/锚点配置；第二固定 NPC，不将 AI 放进任务服务。
-- 将旅人真正迁移为运行时 JSON；两条前置任务展示区域自动接取、不同 NPC 结算、装备触发与对话组合。
-- hook 接取后击杀与区域事件，服务端 whoAmI/scope/范围/动作校验；协议 0～5 不变，6/7/8 的草稿升级策略必须在接入时明确。
-- 配置加载失败、旧存档迁移及地图隔离的游戏内测试，单人完整交互、双客户端、异常请求和水晶/抽卡/地图保护回归。
+对话 JSON：id、character、start、nodes。每节点 id/text/condition/options；每选项 id/text/condition、可选 next 和 action。原版 NPC 对话最多两个按钮，因此每节点最多两选项。进入时首选 start（条件成立时），否则按配置顺序选择首个成立节点；点击后的 next 也是优先候选，条件不成立时回到首个有效节点。
+
+动作仅允许 accept、deliver、claim；引用稳定 quest ID，deliver 另指定 objective ID。对话只调用任务服务，不直接改存档或发奖。next 只在一次有效玩家点击后跳转一次，任务引用对话不会反向执行，因此允许普通导航环但没有递归执行环。
+
+文本支持 `{name:任务ID}`、`{rewards:任务ID}`、`{required:任务ID:目标ID}`、`{count:任务ID:目标ID}`。它们是固定替换，不是脚本语言。`traveler-chat` 的 smalltalk 节点条件为 always，无任务动作，展示与任务无关的闲聊。
+
+NPC JSON：稳定角色 id、真实 NPC 类型资源 npc、anchor、dialogue、name；一种 NPC 外观类型只注册一个角色。实体只负责外观和交互，NpcBehavior 负责服务器唯一生成与固定位置，Quests 不控制 AI。第二 NPC 的 ExampleMod 素材来源和 MIT 许可见 `licenses/ASSET_SOURCES.md`。
+
+Region/anchor JSON 使用 `map: madake-adventure` 和 `units: tiles`；区域矩形为 `[x,x+width) × [y,y+height)`，玩家中心坐标先按 16 pixels/tile 比较；锚点 x/y 是 NPC 底部中心。仅适用于匹配地图，世界边界外不生成/触发，锚点上下 -10～+30 tile 查找最近可站立实心地面，无安全位置时不生成。位置不是 player-relative；不实现寻路、跟随或攻略活动。
+
+## 示例玩法
+
+- 旅人补给：旅人接取、交付和领奖。
+- `sample.region-tour.v1`：出生点东侧区域（4209～4221、440～460 tile）真实进入后自动接取，无目标即 Ready，在测试补给员处结算。
+- `sample.after-supplies.v1`：拜访已领取后，手持木剑、穿三件木盔甲自动接取；与旅人完成闲聊或接取后参与击杀蓝史莱姆任一完成，手持木剑向补给员领奖。两分支计数单独保存。
+
+## 兼容与边界
+
+旧 `AdventurePlayer.worldProgress` 的任务字段只做兼容读取，在入图时按任务 ID 导入新 `QuestPlayer.questWorlds`。旧 count 映射到该定义首个 delivery objective（旅人为 gel）；旧 2/3 将该旧 delivery 目标视为已达标，新记录存在时优先，不再次导入。其他旧任务字段保留兼容；旧 AdventureState 不能覆盖新任务进度。
+
+任务协议包号 6/7/8 已从未发布草稿 v1 升级到 v2：头包含版本、完整目录 SHA256 和地图 scope；数据为任务 ID、阶段、objective ID/计数，动作仅提交 NPC/对话/节点/选项与菜单修订号。旧草稿客户端或配置哈希不同会被拒绝，需要双方重建安装同一模组。非任务 0～5 包号及格式不变。
+
+角色存档首次入服仍被信任一次，不能防离线改档、回档、重连上传伪造阶段或发奖与保存间断线造成重复；原版背包同步也不是防作弊库存。没有服务器持久账号台账，不宣称严格防刷。共享任务归属与参与奖励尚未确定，world scope 拒绝加载，暂不实现共享主线/Boss/攻略活动。

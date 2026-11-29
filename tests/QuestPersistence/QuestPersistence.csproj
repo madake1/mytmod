@@ -1,7 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-  <ItemGroup>
-    <Reference Include="tModLoader"><HintPath>$(TmlDirectory)/tModLoader.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="madake1"><HintPath>../../obj/Debug/net8.0/madake1.dll</HintPath><Private>false</Private></Reference>
-  </ItemGroup>
-</Project>

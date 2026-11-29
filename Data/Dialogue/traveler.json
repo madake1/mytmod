@@ -1,0 +1,134 @@
+{
+  "$schema": "../../schemas/dialogue.schema.json",
+  "id": "traveler-chat",
+  "character": "prototype-traveler",
+  "start": "offer",
+  "nodes": [
+    {
+      "id": "offer",
+      "text": "能帮我收集 {required:prototype-traveler.supplies.v1:gel} 个凝胶吗？奖励是 {rewards:prototype-traveler.supplies.v1}。",
+      "condition": {
+        "type": "questStage",
+        "target": "prototype-traveler.supplies.v1",
+        "count": 0
+      },
+      "options": [
+        {
+          "id": "accept",
+          "text": "接取补给任务",
+          "condition": {
+            "type": "always"
+          },
+          "action": {
+            "type": "accept",
+            "quest": "prototype-traveler.supplies.v1"
+          }
+        },
+        {
+          "id": "smalltalk",
+          "text": "聊聊天",
+          "condition": {
+            "type": "always"
+          },
+          "next": "smalltalk"
+        }
+      ]
+    },
+    {
+      "id": "active",
+      "text": "已交付 {count:prototype-traveler.supplies.v1:gel}/{required:prototype-traveler.supplies.v1:gel} 个凝胶。",
+      "condition": {
+        "type": "questStage",
+        "target": "prototype-traveler.supplies.v1",
+        "count": 1
+      },
+      "options": [
+        {
+          "id": "deliver",
+          "text": "交付凝胶",
+          "condition": {
+            "type": "always"
+          },
+          "action": {
+            "type": "deliver",
+            "quest": "prototype-traveler.supplies.v1",
+            "objective": "gel"
+          }
+        },
+        {
+          "id": "smalltalk",
+          "text": "聊聊天",
+          "condition": {
+            "type": "always"
+          },
+          "next": "smalltalk"
+        }
+      ]
+    },
+    {
+      "id": "ready",
+      "text": "补给收齐了，领取 {rewards:prototype-traveler.supplies.v1}。",
+      "condition": {
+        "type": "questStage",
+        "target": "prototype-traveler.supplies.v1",
+        "count": 3
+      },
+      "options": [
+        {
+          "id": "claim",
+          "text": "领取奖励",
+          "condition": {
+            "type": "always"
+          },
+          "action": {
+            "type": "claim",
+            "quest": "prototype-traveler.supplies.v1"
+          }
+        },
+        {
+          "id": "smalltalk",
+          "text": "聊聊天",
+          "condition": {
+            "type": "always"
+          },
+          "next": "smalltalk"
+        }
+      ]
+    },
+    {
+      "id": "claimed",
+      "text": "谢谢你的补给！向东走可以找到测试补给员。",
+      "condition": {
+        "type": "questStage",
+        "target": "prototype-traveler.supplies.v1",
+        "count": 2
+      },
+      "options": [
+        {
+          "id": "smalltalk",
+          "text": "聊聊天",
+          "condition": {
+            "type": "always"
+          },
+          "next": "smalltalk"
+        }
+      ]
+    },
+    {
+      "id": "smalltalk",
+      "text": "这里的风景不错。这个闲聊无需接取任何任务。",
+      "condition": {
+        "type": "always"
+      },
+      "options": [
+        {
+          "id": "finish",
+          "text": "结束闲聊",
+          "condition": {
+            "type": "always"
+          }
+        }
+      ]
+    }
+  ]
+}

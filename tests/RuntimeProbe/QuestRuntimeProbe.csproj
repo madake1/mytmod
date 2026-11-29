@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <Import Project="$(TmlTargetsPath)" />
+ <PropertyGroup><AssemblyName>QuestRuntimeProbe</AssemblyName><RootNamespace>QuestRuntimeProbe</RootNamespace></PropertyGroup>
+</Project>
