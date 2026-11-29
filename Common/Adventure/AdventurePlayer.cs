@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using madake1.Common.WorldRules;
+using madake1.Common.Quests;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -14,6 +15,7 @@ public sealed class AdventurePlayer : ModPlayer
     {
         public readonly HashSet<string> crystals = new();
         public readonly Dictionary<string, int> quests = new();
+        public readonly Dictionary<string, int> questCounts = new();
     }
 
     private readonly Dictionary<string, WorldProgress> worlds = new();
@@ -31,13 +33,30 @@ public sealed class AdventurePlayer : ModPlayer
         }
     }
 
+    internal bool QuestSessionInitialized { get; set; }
+    public override void Initialize() => QuestSessionInitialized = false;
+    public override void PlayerDisconnect() => QuestSessionInitialized = false;
+
+    internal QuestProgress TravelerProgress
+    {
+        get => QuestProgress.Restore(QuestStage(TravelerQuest.Id),
+            Current?.questCounts.GetValueOrDefault(TravelerQuest.Id) ?? 0, TravelerQuest.RequiredCount);
+        set
+        {
+            var current = Current;
+            if (current == null) return;
+            current.quests[TravelerQuest.Id] = (int)value.Stage;
+            current.questCounts[TravelerQuest.Id] = value.Delivered;
+        }
+    }
+
     public bool HasCrystal(string id) => Current?.crystals.Contains(id) == true;
     public bool UnlockCrystal(string id) => Current?.crystals.Add(id) == true;
     public bool RemoveCrystal(string id) => Current?.crystals.Remove(id) == true;
 
     private void PruneMissingCrystals()
         => Current?.crystals.RemoveWhere(id => !CrystalWorldSystem.TryGetStation(id, out _));
-    // 0 = unavailable, 1 = accepted, 2 = completed and reward claimed.
+    // Legacy stages: 0 = not accepted, 1 = active, 2 = claimed. New stage 3 = ready.
     public int QuestStage(string id) => Current?.quests.GetValueOrDefault(id) ?? 0;
     public void SetQuestStage(string id, int stage)
     {
@@ -51,7 +70,7 @@ public sealed class AdventurePlayer : ModPlayer
         {
             ["scope"] = pair.Key,
             ["crystals"] = pair.Value.crystals.ToList(),
-            ["quests"] = pair.Value.quests.Select(q => new TagCompound { ["id"] = q.Key, ["stage"] = q.Value }).ToList()
+            ["quests"] = pair.Value.quests.Select(q => new TagCompound { ["id"] = q.Key, ["stage"] = q.Value, ["count"] = pair.Value.questCounts.GetValueOrDefault(q.Key) }).ToList()
         }).ToList();
     }
 
@@ -69,7 +88,11 @@ public sealed class AdventurePlayer : ModPlayer
             foreach (string id in entry.GetList<string>("crystals"))
                 progress.crystals.Add(id);
             foreach (var quest in entry.GetList<TagCompound>("quests"))
-                progress.quests[quest.GetString("id")] = quest.GetInt("stage");
+            {
+                string id = quest.GetString("id");
+                progress.quests[id] = quest.GetInt("stage");
+                progress.questCounts[id] = quest.GetInt("count");
+            }
             worlds[scope] = progress;
         }
     }
@@ -80,17 +103,22 @@ public sealed class AdventurePlayer : ModPlayer
         if (Main.netMode == NetmodeID.SinglePlayer)
             PruneMissingCrystals();
         else if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
             AdventurePackets.SendPlayerState(Player);
+            QuestPackets.SendHello(Player);
+        }
     }
 
     internal IEnumerable<string> CurrentCrystals => Current?.crystals ?? Enumerable.Empty<string>();
-    internal IEnumerable<KeyValuePair<string, int>> CurrentQuests => Current?.quests ?? Enumerable.Empty<KeyValuePair<string, int>>();
+    internal IEnumerable<KeyValuePair<string, int>> CurrentQuests => Current?.quests.Where(q => q.Key != TravelerQuest.Id)
+        ?? Enumerable.Empty<KeyValuePair<string, int>>();
 
     internal void ReplaceCurrent(IEnumerable<string> crystals, IEnumerable<KeyValuePair<string, int>> quests)
     {
         var current = Current;
         if (current == null)
             return;
+        var traveler = TravelerProgress;
         current.crystals.Clear();
         current.quests.Clear();
         foreach (string id in crystals)
@@ -98,8 +126,10 @@ public sealed class AdventurePlayer : ModPlayer
                 && (Main.netMode != NetmodeID.Server || CrystalWorldSystem.TryGetStation(id, out _)))
                 current.crystals.Add(id);
         foreach (var quest in quests)
-            if (!string.IsNullOrWhiteSpace(quest.Key) && quest.Key.Length <= 80
+            if (quest.Key != TravelerQuest.Id && !string.IsNullOrWhiteSpace(quest.Key) && quest.Key.Length <= 80
                 && quest.Value >= 0 && quest.Value <= 2)
                 current.quests[quest.Key] = quest.Value;
+        // Legacy crystal/state uploads cannot overwrite the live quest session.
+        TravelerProgress = traveler;
     }
 }

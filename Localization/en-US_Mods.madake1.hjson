@@ -100,3 +100,23 @@ NPCs: {
 		}
 	}
 }
+
+Quests: {
+	Traveler: {
+		Unavailable: I only offer adventure quests on the adventure map.
+		Offer: Could you bring me 10 Gel? You can deliver it in batches. I will give you 3 Lesser Healing Potions.
+		Active: You have delivered {0}/{1} Gel. Bring the rest when you can.
+		Ready: All supplies delivered! Your 3 Lesser Healing Potions are ready.
+		Claimed: Thank you for the supplies. You have already collected your reward.
+		Accept: Accept quest
+		Deliver: Deliver Gel
+		Claim: Claim reward
+		TooFar: Approach the traveler on the adventure map while alive.
+		NotInitialized: Your quest data has not finished synchronizing.
+		MissingItems: You have no Gel in your main inventory.
+		NoChange: That quest action is no longer available.
+		Accepted: Quest accepted.
+		Delivered: Supplies delivered.
+		Rewarded: Reward granted.
+	}
+}
